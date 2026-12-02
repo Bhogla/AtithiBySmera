@@ -1,0 +1,139 @@
+@import "tailwindcss";
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Atithi by SMERA — Design tokens (blueprint Part 3)
+   Gold is for rules, numbers, icons and large display text only.
+   Never gold for body text (fails contrast on ivory). Buttons: ivory on maroon.
+   ────────────────────────────────────────────────────────────────────────── */
+
+@theme {
+  --color-maroon-900: #3E100F;
+  --color-maroon-700: #5D1918;  /* primary panels, buttons */
+  --color-maroon-500: #7E2A26;
+  --color-maroon-100: #F3E3E0;
+
+  --color-gold-500: #CF964A;    /* rules, numbers, icons, focus */
+  --color-gold-300: #E3BC85;
+
+  --color-walnut-700: #5B3A24;  /* headings on ivory, footer */
+
+  --color-ivory: #F8F3EA;       /* canvas */
+  --color-sand: #EFE5D6;        /* alternating section band */
+  --color-line: #D9CBB4;        /* thin rules */
+  --color-ink: #2A1E1A;         /* body */
+  --color-ink-muted: #6B5B52;   /* secondary body */
+
+  /* Font stacks are populated by next/font/local (see layout.tsx). */
+  --font-display: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --font-sans:    var(--font-open-sans), system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  --font-label:   var(--font-plex), "Helvetica Neue", Arial, sans-serif;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --shadow-soft: 0 1px 2px rgba(42,30,26,0.06), 0 8px 24px rgba(42,30,26,0.06);
+  --shadow-rise: 0 2px 6px rgba(42,30,26,0.08), 0 16px 40px rgba(42,30,26,0.10);
+}
+
+/* ─── Base (layered so Tailwind utilities can override) ───────────────── */
+
+@layer base {
+  html { color-scheme: light; }
+  html, body {
+    background: var(--color-ivory);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body { overflow-x: hidden; }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    color: var(--color-walnut-700);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.005em;
+  }
+  h1 { font-size: clamp(2.25rem, 1.6rem + 2.5vw, 3.75rem); font-weight: 600; }
+  h2 { font-size: clamp(1.75rem, 1.35rem + 1.6vw, 2.75rem); font-weight: 600; }
+  h3 { font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.75rem); font-weight: 600; }
+
+  p { max-width: 68ch; }
+
+  a {
+    color: var(--color-maroon-700);
+    text-decoration-color: var(--color-line);
+    text-underline-offset: 3px;
+    transition: color 180ms ease, text-decoration-color 180ms ease;
+  }
+  a:hover { color: var(--color-maroon-900); text-decoration-color: var(--color-gold-500); }
+}
+
+/* ─── Focus (keyboard only) ──────────────────────────────────────────── */
+
+:focus-visible {
+  outline: 2px solid var(--color-gold-500);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* ─── Reduced motion ─────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ─── Selection ──────────────────────────────────────────────────────── */
+
+::selection { background: var(--color-maroon-100); color: var(--color-maroon-900); }
+
+/* ─── Section bands ──────────────────────────────────────────────────── */
+
+.band-sand   { background: var(--color-sand); }
+.band-ivory  { background: var(--color-ivory); }
+.band-maroon { background: var(--color-maroon-700); color: var(--color-ivory); }
+.band-maroon h1, .band-maroon h2, .band-maroon h3 { color: var(--color-ivory); }
+.band-maroon a { color: var(--color-gold-300); }
+.band-maroon a:hover { color: var(--color-gold-500); }
+
+/* ─── Thin gold rule ─────────────────────────────────────────────────── */
+
+.rule-gold { height: 1px; background: var(--color-gold-500); width: 56px; }
+
+/* ─── Arch mask (ArchImage) ──────────────────────────────────────────── */
+
+.arch-mask {
+  -webkit-mask-image: radial-gradient(ellipse 60% 48% at 50% 100%, black 100%, transparent 100.5%),
+                      linear-gradient(black, black);
+  -webkit-mask-composite: source-over;
+  mask-image: radial-gradient(ellipse 60% 48% at 50% 100%, black 100%, transparent 100.5%),
+              linear-gradient(black, black);
+  /* Prefer a vector-mask approach using clip-path for a true round-top arch */
+  clip-path: path('M 0,100 L 0,36 C 0,16 18,0 50,0 C 82,0 100,16 100,36 L 100,100 Z');
+  /* Fallback for browsers without CSS path(): the clip-path below approximates with ellipse */
+}
+
+@supports not (clip-path: path('M 0,0 Z')) {
+  .arch-mask { clip-path: ellipse(50% 60% at 50% 60%); }
+}
+
+/* Use border-radius form for layout reliability */
+.arch-frame {
+  border-top-left-radius: 50% 40%;
+  border-top-right-radius: 50% 40%;
+  overflow: hidden;
+  background: var(--color-sand);
+}
+
+/* Hide scrollbars on mega-menu-style horizontal scrollers but allow wheel/touch */
+.scroll-x-hidden-bar::-webkit-scrollbar { display: none; }
+.scroll-x-hidden-bar { scrollbar-width: none; }

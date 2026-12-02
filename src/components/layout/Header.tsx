@@ -1,0 +1,125 @@
+'use client';
+import { useState, useCallback } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { Phone, Menu, ChevronDown } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { Container } from '@/components/ui/Container';
+import { Kicker } from '@/components/ui/Kicker';
+import { CONTACT, BRAND } from '@/data/site';
+import { PRIMARY_NAV, MEGA_PRODUCTS, MEGA_HOTELS } from '@/data/nav';
+import { MobileMenu } from './MobileMenu';
+
+export function Header() {
+  const [open, setOpen] = useState<'products' | 'hotels' | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const closeMega = useCallback(() => setOpen(null), []);
+
+  return (
+    <header className="sticky top-0 z-50 bg-[var(--color-ivory)]/95 backdrop-blur border-b border-[var(--color-line)]">
+      <Container className="flex items-center justify-between h-[68px] md:h-[76px]">
+        <Link href="/" aria-label={`${BRAND.name} home`} className="flex items-center gap-3">
+          <Image
+            src="/images/logo/atithi.png"
+            alt=""
+            aria-hidden
+            width={120} height={44}
+            className="h-[34px] md:h-[40px] w-auto"
+          />
+          <span className="sr-only">{BRAND.name}</span>
+        </Link>
+
+        {/* Desktop nav */}
+        <nav className="hidden md:flex items-center gap-1.5 relative" onMouseLeave={closeMega}>
+          {PRIMARY_NAV.map(item => (
+            item.mega ? (
+              <button
+                key={item.label}
+                className="flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-[var(--color-walnut-700)] hover:text-[var(--color-maroon-700)] transition-colors cursor-pointer rounded-md"
+                onMouseEnter={() => setOpen(item.mega as 'products' | 'hotels')}
+                onFocus={() => setOpen(item.mega as 'products' | 'hotels')}
+                aria-expanded={open === item.mega}
+                aria-haspopup="true"
+              >
+                {item.label} <ChevronDown size={14} aria-hidden />
+              </button>
+            ) : (
+              <Link
+                key={item.label}
+                href={item.href!}
+                className="px-3 py-2 text-sm font-semibold text-[var(--color-walnut-700)] hover:text-[var(--color-maroon-700)] transition-colors rounded-md"
+                onMouseEnter={closeMega}
+              >
+                {item.label}
+              </Link>
+            )
+          ))}
+          {open && <MegaMenu which={open} onClose={closeMega} />}
+        </nav>
+
+        {/* Right cluster */}
+        <div className="flex items-center gap-2 md:gap-3">
+          <a
+            href={CONTACT.phoneHref}
+            className="hidden lg:flex items-center gap-2 text-sm font-semibold text-[var(--color-walnut-700)] hover:text-[var(--color-maroon-700)] transition-colors"
+          >
+            <Phone size={16} aria-hidden /> {CONTACT.phone}
+          </a>
+          <Button href="/quote" size="sm" className="hidden sm:inline-flex">Get a quotation</Button>
+          <button
+            aria-label="Open menu"
+            onClick={() => setMobileOpen(true)}
+            className="md:hidden rounded-md p-2 text-[var(--color-walnut-700)] hover:bg-[var(--color-sand)] cursor-pointer"
+          >
+            <Menu size={22} aria-hidden />
+          </button>
+        </div>
+      </Container>
+
+      <MobileMenu open={mobileOpen} onClose={() => setMobileOpen(false)} />
+    </header>
+  );
+}
+
+function MegaMenu({ which, onClose }: { which: 'products' | 'hotels'; onClose: () => void }) {
+  const items = which === 'products' ? MEGA_PRODUCTS : MEGA_HOTELS;
+  return (
+    <div
+      className="absolute left-1/2 -translate-x-1/2 top-full mt-2 w-[min(96vw,1120px)]
+                 rounded-[14px] border border-[var(--color-line)] bg-[var(--color-ivory)]
+                 shadow-[var(--shadow-rise)] p-5 md:p-7"
+      onMouseLeave={onClose}
+      role="menu"
+    >
+      <div className="flex items-center gap-3 mb-5">
+        <Kicker>{which === 'products' ? '01 — 09 · Catalogue' : '5 segments · Who we serve'}</Kicker>
+        <span className="rule-gold" />
+      </div>
+      <ul className={which === 'products' ? 'grid grid-cols-3 gap-3' : 'grid grid-cols-5 gap-3'}>
+        {items.map((it: any) => (
+          <li key={it.slug}>
+            <Link
+              href={it.href}
+              className="group flex gap-3 rounded-[10px] border border-transparent hover:border-[var(--color-line)] hover:bg-[var(--color-sand)]/60 p-2.5 transition-colors cursor-pointer"
+              onClick={onClose}
+              role="menuitem"
+            >
+              <div className="relative shrink-0 w-[72px] h-[72px] overflow-hidden rounded-[8px] bg-[var(--color-sand)]">
+                <Image src={it.thumb} alt="" aria-hidden fill sizes="80px" className="object-cover" />
+              </div>
+              <div className="min-w-0">
+                {it.number && <Kicker className="!text-[10px] !tracking-[0.14em] text-[var(--color-gold-500)]">{it.number}</Kicker>}
+                <div className="font-[var(--font-display)] text-[17px] text-[var(--color-walnut-700)] group-hover:text-[var(--color-maroon-700)] transition-colors">
+                  {it.title}
+                </div>
+                <p className="text-[12px] text-[var(--color-ink-muted)] leading-snug mt-0.5 line-clamp-2">
+                  {it.oneLine ?? it.line}
+                </p>
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

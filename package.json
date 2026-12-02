@@ -1,0 +1,42 @@
+{
+  "name": "atithi-by-smera",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Atithi by SMERA - hotel room interiors website",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "optimize:images": "node scripts/optimize-images.mjs",
+    "extract:brochure": "node scripts/extract-brochure-images.mjs",
+    "prepare:logos": "node scripts/prepare-logos.mjs",
+    "assets": "npm run optimize:images && npm run extract:brochure && npm run prepare:logos"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "framer-motion": "^11.11.0",
+    "lenis": "^1.1.15",
+    "lucide-react": "^0.453.0",
+    "next": "^15.0.3",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@fontsource/cormorant-garamond": "^5.1.0",
+    "@fontsource/ibm-plex-sans": "^5.1.0",
+    "@fontsource/open-sans": "^5.1.0",
+    "@tailwindcss/postcss": "^4.0.0-beta.4",
+    "@types/node": "^22.9.0",
+    "@types/react": "19.0.0",
+    "@types/react-dom": "19.0.0",
+    "ffmpeg-static": "^5.2.0",
+    "pdf-to-img": "^7.0.2",
+    "pdfjs-dist": "^4.8.69",
+    "postcss": "^8.4.47",
+    "puppeteer-core": "^26.0.0",
+    "sharp": "^0.33.5",
+    "tailwindcss": "^4.0.0-beta.4",
+    "typescript": "^5.6.3"
+  }
+}
