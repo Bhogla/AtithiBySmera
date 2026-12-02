@@ -9,6 +9,8 @@ import { BRAND } from '@/data/site';
 import { organizationLd } from '@/lib/schema';
 
 export const metadata: Metadata = {
+  // TODO(client): replace with the production domain
+  metadataBase: new URL('https://example.com'),
   title: {
     default: `${BRAND.name} · Hotel room interiors, floor to ceiling`,
     template: `%s · ${BRAND.name}`,

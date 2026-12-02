@@ -1,0 +1,45 @@
+import { Phone, MessageCircle, Mail, MapPin } from 'lucide-react';
+import { Container } from '@/components/ui/Container';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { CONTACT } from '@/data/site';
+import { WA } from '@/lib/whatsapp';
+
+const hasTodo = (s: string) => typeof s === 'string' && s.startsWith('TODO(client)');
+
+export function ContactBand() {
+  const showAddress = !hasTodo(CONTACT.address);
+  const showMap = !hasTodo(CONTACT.mapUrl);
+  return (
+    <section className="band-ivory">
+      <Container className="py-16 md:py-24">
+        <SectionHeader kicker="Contact" title="Talk to Atithi." lead="We call back the same working day." />
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <ContactItem icon={<Phone size={18} />}         label="Call" href={CONTACT.phoneHref} value={CONTACT.phone} />
+          <ContactItem icon={<MessageCircle size={18} />} label="WhatsApp" href={WA.general()} value={CONTACT.whatsapp} />
+          <ContactItem icon={<Mail size={18} />}          label="Email" href={CONTACT.emailHref} value={CONTACT.email} />
+          <ContactItem icon={<MapPin size={18} />}        label="Visit" value={CONTACT.city} href={showMap ? CONTACT.mapUrl : undefined} />
+        </ul>
+        {showAddress && (
+          <p className="mt-6 text-[14px] text-[var(--color-ink-muted)]">{CONTACT.address}</p>
+        )}
+      </Container>
+    </section>
+  );
+}
+
+function ContactItem({ icon, label, value, href }:
+  { icon: React.ReactNode; label: string; value: string; href?: string }) {
+  const Inner = (
+    <>
+      <span className="flex items-center gap-2 text-[11px] uppercase tracking-[0.12em] text-[var(--color-gold-500)]" style={{ fontFamily: 'var(--font-label)' }}>
+        <span className="text-[var(--color-maroon-700)]">{icon}</span> {label}
+      </span>
+      <span className="block mt-2 text-[16px] font-semibold text-[var(--color-walnut-700)]">{value}</span>
+    </>
+  );
+  return (
+    <li className="rounded-[12px] border border-[var(--color-line)] p-5 bg-[var(--color-ivory)]">
+      {href ? <a href={href} className="block" target={href.startsWith('http') ? '_blank' : undefined} rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}>{Inner}</a> : <div>{Inner}</div>}
+    </li>
+  );
+}

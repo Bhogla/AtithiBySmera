@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Phase 0.5b. Render brochure v3 at high DPI (scale 4) and write:
-//   - 9 isometric cutaways (pp. 6, 8, 10, 12, 14, 16, 18, 20, 22), cropped to the
-//     room box only: no maroon side panel, no baked labels, no leader lines, no page footer.
+// Render brochure v3 at high DPI (scale 4) and write:
 //   - 3 concept rooms (p. 24), each cropped to the image only (no caption).
 //   - 6 material tiles (p. 25), object only, no baked caption.
-// Reference / full-page PNGs stay under /scratch/ so nothing in public/ ships that we don't want.
+// The cutaway step was removed in Phase 2b. The brochure's isometric category
+// spreads have baked labels and leader lines that cropping cannot remove, so
+// cutaway.image in src/data/categories.ts now points to the clean hero.webp
+// renders in public/images/categories/<slug>/ instead.
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -18,27 +19,6 @@ const LIBRARY = path.resolve(WEBSITE, '..');
 const BROCHURE = path.join(LIBRARY, '11_Documents', 'Atithi_by_SMERA_Brochure_for_Canva_v3.pdf');
 const OUT_IMG = path.join(WEBSITE, 'public', 'images');
 const SCRATCH_PAGES = path.join(WEBSITE, 'scratch', 'brochure-pages');
-
-// Uniform crop for every category cover page (ratios of page width/height).
-// Measured on a 900x639 thumb of page 6 and verified against the other eight pages, which
-// all share the same brochure template. The box sits just right of the maroon panel and
-// just inside the baked label strip.
-// Tighter window after Phase 1b review: pushed left in to drop the maroon-panel
-// sliver, top down to hide every top-label leader-line stub, bottom down to
-// include the room floor without catching the brochure's bottom labels.
-const CATEGORY_CROP = { left: 0.325, top: 0.230, right: 0.955, bottom: 0.770 };
-
-const CATEGORY_PAGES = [
-  [6,  '01-flooring'],
-  [8,  '02-ceilings'],
-  [10, '03-walls'],
-  [12, '04-lighting-electricals'],
-  [14, '05-furniture'],
-  [16, '06-bedding-linen'],
-  [18, '07-bathroom'],
-  [20, '08-appliances-amenities'],
-  [22, '09-doors-safety'],
-];
 
 const CONCEPTS_PAGE = 24;
 const MATERIALS_PAGE = 25;
@@ -85,8 +65,8 @@ async function renderPages(scale = 4) {
   let i = 0;
   for await (const buf of doc) {
     i += 1;
-    // Only keep the pages we actually crop. The other 20 we discard immediately.
-    const needed = [...CATEGORY_PAGES.map(p => p[0]), CONCEPTS_PAGE, MATERIALS_PAGE];
+    // Only keep the pages we actually crop. The other 28 we discard immediately.
+    const needed = [CONCEPTS_PAGE, MATERIALS_PAGE];
     if (!needed.includes(i)) continue;
     const p = path.join(SCRATCH_PAGES, `page-${String(i).padStart(2, '0')}.png`);
     await fs.writeFile(p, buf);
@@ -104,25 +84,6 @@ async function cropBox(srcPng, box) {
   const right = Math.round(w * box.right);
   const bottom = Math.round(h * box.bottom);
   return { left, top, width: right - left, height: bottom - top, pageW: w, pageH: h };
-}
-
-async function saveCutaways(pageFiles) {
-  const outDir = path.join(OUT_IMG, 'cutaways');
-  await ensureDir(outDir);
-  const rows = [];
-  for (const [pg, slug] of CATEGORY_PAGES) {
-    const src = pageFiles.get(pg);
-    const box = await cropBox(src, CATEGORY_CROP);
-    const out = path.join(outDir, `${slug}.webp`);
-    await sharp(src)
-      .extract({ left: box.left, top: box.top, width: box.width, height: box.height })
-      .resize({ width: 1800, withoutEnlargement: true })
-      .webp({ quality: 85 })
-      .toFile(out);
-    const s = await fs.stat(out);
-    rows.push({ pg, slug, out, bytes: s.size });
-  }
-  return rows;
 }
 
 async function saveConcepts(pageFiles) {
@@ -183,14 +144,10 @@ async function saveMaterials(pageFiles) {
   return rows;
 }
 
-async function buildContactSheet({ cutaways, concepts, materials }) {
+async function buildContactSheet({ concepts, materials }) {
   const sheetDir = path.join(WEBSITE, 'scratch');
   await ensureDir(sheetDir);
-  // Three groups, 3 rows: cutaways 1..3, 4..6, 7..9; one row concepts (3); one row materials 1..3; one row 4..6
   const groups = [
-    { title: 'Cutaways 01 – 03', items: cutaways.slice(0, 3).map(r => ({ file: r.out, label: r.slug })) },
-    { title: 'Cutaways 04 – 06', items: cutaways.slice(3, 6).map(r => ({ file: r.out, label: r.slug })) },
-    { title: 'Cutaways 07 – 09', items: cutaways.slice(6, 9).map(r => ({ file: r.out, label: r.slug })) },
     { title: 'Concepts (p.24)',  items: concepts.map(r => ({ file: r.out, label: r.slug })) },
     { title: 'Materials 1–3',    items: materials.slice(0, 3).map(r => ({ file: r.out, label: r.slug })) },
     { title: 'Materials 4–6',    items: materials.slice(3, 6).map(r => ({ file: r.out, label: r.slug })) },
@@ -240,12 +197,6 @@ function escapeXml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;'
 async function main() {
   const pageFiles = await renderPages(4);
 
-  console.log('\nCutaways (room-box only):');
-  const cutaways = await saveCutaways(pageFiles);
-  for (const r of cutaways) {
-    console.log(`  p.${String(r.pg).padStart(2)}  ${path.relative(WEBSITE, r.out).padEnd(52)} ${kb(r.bytes)}`);
-  }
-
   console.log('\nConcepts (p.24, image only):');
   const concepts = await saveConcepts(pageFiles);
   for (const r of concepts) {
@@ -259,7 +210,7 @@ async function main() {
   }
 
   console.log('\nContact sheet:');
-  const sheet = await buildContactSheet({ cutaways, concepts, materials });
+  const sheet = await buildContactSheet({ concepts, materials });
   console.log(`  ${path.relative(WEBSITE, sheet.path)}  ${kb(sheet.bytes)}`);
 }
 

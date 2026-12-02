@@ -63,12 +63,12 @@ export const CATEGORIES: Category[] = [
     zone: 'floor' as const,
     heroImage: '/images/categories/01-flooring/hero.webp',
     cutaway: {
-      image: '/images/cutaways/01-flooring.webp',
+      image: '/images/categories/01-flooring/hero.webp',
       hotspots: [
-        { slug: 'tiles',         label: 'Tiles',           x: 13, y: 85, review: true },
-        { slug: 'wooden',        label: 'Wooden flooring', x: 40, y: 85, review: true },
-        { slug: 'carpets-rugs',  label: 'Carpets & rugs',  x: 39, y: 54, review: true },
-        { slug: 'floor-heating', label: 'Floor heating',   x: 69, y: 85, review: true },
+        { slug: 'tiles',         label: 'Tiles',           x: 25, y: 65, review: true },
+        { slug: 'wooden',        label: 'Wooden flooring', x: 58, y: 60, review: true },
+        { slug: 'carpets-rugs',  label: 'Carpets & rugs',  x: 36, y: 55, review: true },
+        { slug: 'floor-heating', label: 'Floor heating',   x: 58, y: 84, review: true },
       ],
     },
     groups: [
@@ -85,14 +85,14 @@ export const CATEGORIES: Category[] = [
     zone: 'ceiling-walls' as const,
     heroImage: '/images/categories/02-ceilings/hero.webp',
     cutaway: {
-      image: '/images/cutaways/02-ceilings.webp',
+      image: '/images/categories/02-ceilings/hero.webp',
       hotspots: [
-        { slug: 'wooden',             label: 'Wooden ceiling',     x: 15, y: 18, review: true },
-        { slug: 'armstrong',          label: 'Armstrong ceiling',  x: 30, y: 18, review: true },
-        { slug: 'metal',              label: 'Metal ceiling',      x: 45, y: 18, review: true },
-        { slug: 'aluminium',          label: 'Aluminium ceiling',  x: 60, y: 18, review: true },
-        { slug: 'gypsum',             label: 'Gypsum ceiling',     x: 75, y: 18, review: true },
-        { slug: 'cornices-mouldings', label: 'Cornices & mouldings', x: 88, y: 28, review: true },
+        { slug: 'wooden',             label: 'Wooden ceiling',       x: 17, y: 16, review: true },
+        { slug: 'armstrong',          label: 'Armstrong ceiling',    x: 30, y: 12, review: true },
+        { slug: 'metal',              label: 'Metal ceiling',        x: 42, y: 12, review: true },
+        { slug: 'aluminium',          label: 'Aluminium ceiling',    x: 55, y: 12, review: true },
+        { slug: 'gypsum',             label: 'Gypsum ceiling',       x: 72, y: 18, review: true },
+        { slug: 'cornices-mouldings', label: 'Cornices & mouldings', x: 80, y: 23, review: true },
       ],
     },
     groups: [
@@ -111,12 +111,12 @@ export const CATEGORIES: Category[] = [
     zone: 'ceiling-walls' as const,
     heroImage: '/images/categories/03-walls/hero.webp',
     cutaway: {
-      image: '/images/cutaways/03-walls.webp',
+      image: '/images/categories/03-walls/hero.webp',
       hotspots: [
-        { slug: 'panelling',              label: 'Wall panelling',          x: 20, y: 35, review: true },
-        { slug: 'finishes',               label: 'Wall finishes',           x: 45, y: 25, review: true },
-        { slug: 'stone-marble-cladding',  label: 'Stone & marble cladding', x: 65, y: 40, review: true },
-        { slug: 'acoustic-panels',        label: 'Acoustic panels',         x: 85, y: 30, review: true },
+        { slug: 'panelling',              label: 'Wall panelling',          x: 12, y: 32, review: true },
+        { slug: 'finishes',               label: 'Wall finishes',           x: 30, y: 30, review: true },
+        { slug: 'stone-marble-cladding',  label: 'Stone & marble cladding', x: 56, y: 32, review: true },
+        { slug: 'acoustic-panels',        label: 'Acoustic panels',         x: 80, y: 30, review: true },
       ],
     },
     groups: [
@@ -133,12 +133,12 @@ export const CATEGORIES: Category[] = [
     zone: 'room' as const,
     heroImage: '/images/categories/04-lighting-electricals/hero.webp',
     cutaway: {
-      image: '/images/cutaways/04-lighting-electricals.webp',
+      image: '/images/categories/04-lighting-electricals/hero.webp',
       hotspots: [
-        { slug: 'decorative-lighting', label: 'Decorative lighting', x: 45, y: 25, review: true },
-        { slug: 'lamps',               label: 'Lamps',               x: 25, y: 60, review: true },
-        { slug: 'fans',                label: 'Fans',                x: 18, y: 25, review: true },
-        { slug: 'switches-controls',   label: 'Switches & controls', x: 12, y: 55, review: true },
+        { slug: 'decorative-lighting', label: 'Decorative lighting', x: 50, y: 24, review: true },
+        { slug: 'lamps',               label: 'Lamps',               x: 32, y: 48, review: true },
+        { slug: 'fans',                label: 'Fans',                x: 48, y: 15, review: true },
+        { slug: 'switches-controls',   label: 'Switches & controls', x: 15, y: 45, review: true },
       ],
     },
     groups: [
@@ -155,12 +155,12 @@ export const CATEGORIES: Category[] = [
     zone: 'room' as const,
     heroImage: '/images/categories/05-furniture/hero.webp',
     cutaway: {
-      image: '/images/cutaways/05-furniture.webp',
+      image: '/images/categories/05-furniture/hero.webp',
       hotspots: [
-        { slug: 'beds',    label: 'Beds',    x: 38, y: 50, review: true },
-        { slug: 'storage', label: 'Storage', x: 57, y: 25, review: true },
-        { slug: 'tables',  label: 'Tables',  x: 55, y: 60, review: true },
-        { slug: 'seating', label: 'Seating', x: 75, y: 55, review: true },
+        { slug: 'beds',    label: 'Beds',    x: 28, y: 42, review: true },
+        { slug: 'storage', label: 'Storage', x: 47, y: 28, review: true },
+        { slug: 'tables',  label: 'Tables',  x: 78, y: 42, review: true },
+        { slug: 'seating', label: 'Seating', x: 38, y: 68, review: true },
       ],
     },
     groups: [
@@ -177,12 +177,12 @@ export const CATEGORIES: Category[] = [
     zone: 'room' as const,
     heroImage: '/images/categories/06-bedding-linen/hero.webp',
     cutaway: {
-      image: '/images/cutaways/06-bedding-linen.webp',
+      image: '/images/categories/06-bedding-linen/hero.webp',
       hotspots: [
-        { slug: 'mattresses',     label: 'Mattresses',     x: 50, y: 60, review: true },
-        { slug: 'bedding',        label: 'Bedding',        x: 45, y: 35, review: true },
-        { slug: 'bed-bath-linen', label: 'Bed & bath linen', x: 72, y: 55, review: true },
-        { slug: 'curtains',       label: 'Curtains',       x: 85, y: 30, review: true },
+        { slug: 'mattresses',     label: 'Mattresses',       x: 40, y: 65, review: true },
+        { slug: 'bedding',        label: 'Bedding',          x: 32, y: 40, review: true },
+        { slug: 'bed-bath-linen', label: 'Bed & bath linen', x: 60, y: 70, review: true },
+        { slug: 'curtains',       label: 'Curtains',         x: 80, y: 30, review: true },
       ],
     },
     groups: [
@@ -199,12 +199,12 @@ export const CATEGORIES: Category[] = [
     zone: 'bath' as const,
     heroImage: '/images/categories/07-bathroom/hero.webp',
     cutaway: {
-      image: '/images/cutaways/07-bathroom.webp',
+      image: '/images/categories/07-bathroom/hero.webp',
       hotspots: [
-        { slug: 'sanitaryware', label: 'Sanitaryware', x: 40, y: 65, review: true },
-        { slug: 'taps-showers', label: 'Taps & showers', x: 70, y: 32, review: true },
-        { slug: 'fittings',     label: 'Fittings',     x: 20, y: 38, review: true },
-        { slug: 'accessories',  label: 'Accessories',  x: 55, y: 25, review: true },
+        { slug: 'sanitaryware', label: 'Sanitaryware',   x: 48, y: 55, review: true },
+        { slug: 'taps-showers', label: 'Taps & showers', x: 70, y: 28, review: true },
+        { slug: 'fittings',     label: 'Fittings',       x: 25, y: 32, review: true },
+        { slug: 'accessories',  label: 'Accessories',    x: 82, y: 35, review: true },
       ],
     },
     groups: [
@@ -221,12 +221,12 @@ export const CATEGORIES: Category[] = [
     zone: 'room' as const,
     heroImage: '/images/categories/08-appliances-amenities/hero.webp',
     cutaway: {
-      image: '/images/cutaways/08-appliances-amenities.webp',
+      image: '/images/categories/08-appliances-amenities/hero.webp',
       hotspots: [
-        { slug: 'tea-coffee',     label: 'Tea & coffee',     x: 72, y: 32, review: true },
-        { slug: 'room-equipment', label: 'Room equipment',   x: 48, y: 42, review: true },
-        { slug: 'guest-wear',     label: 'Guest wear',       x: 25, y: 35, review: true },
-        { slug: 'toiletries',     label: 'Toiletries',       x: 80, y: 60, review: true },
+        { slug: 'tea-coffee',     label: 'Tea & coffee',     x: 64, y: 44, review: true },
+        { slug: 'room-equipment', label: 'Room equipment',   x: 65, y: 28, review: true },
+        { slug: 'guest-wear',     label: 'Guest wear',       x: 44, y: 28, review: true },
+        { slug: 'toiletries',     label: 'Toiletries',       x: 28, y: 70, review: true },
       ],
     },
     groups: [
@@ -243,12 +243,12 @@ export const CATEGORIES: Category[] = [
     zone: 'room' as const,
     heroImage: '/images/categories/09-doors-safety/hero.webp',
     cutaway: {
-      image: '/images/cutaways/09-doors-safety.webp',
+      image: '/images/categories/09-doors-safety/hero.webp',
       hotspots: [
-        { slug: 'room-doors',  label: 'Room doors',   x: 30, y: 50, review: true },
-        { slug: 'smart-locks', label: 'Smart locks',  x: 70, y: 55, review: true },
-        { slug: 'fire-safety', label: 'Fire safety',  x: 50, y: 68, review: true },
-        { slug: 'signage',     label: 'Signage',      x: 90, y: 35, review: true },
+        { slug: 'room-doors',  label: 'Room doors',  x: 54, y: 42, review: true },
+        { slug: 'smart-locks', label: 'Smart locks', x: 58, y: 56, review: true },
+        { slug: 'fire-safety', label: 'Fire safety', x: 42, y: 60, review: true },
+        { slug: 'signage',     label: 'Signage',     x: 78, y: 22, review: true },
       ],
     },
     groups: [

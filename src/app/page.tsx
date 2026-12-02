@@ -1,51 +1,49 @@
-import { Container } from '@/components/ui/Container';
-import { SectionHeader } from '@/components/ui/SectionHeader';
-import { Button } from '@/components/ui/Button';
-import { ArchImage } from '@/components/ui/ArchImage';
-import { Kicker } from '@/components/ui/Kicker';
-import { BRAND } from '@/data/site';
+import type { Metadata } from 'next';
+import { HomeHero } from '@/components/sections/HomeHero';
+import { TrustStrip } from '@/components/sections/TrustStrip';
+import { NineCategoriesCutaway } from '@/components/sections/NineCategoriesCutaway';
+import { CategoryGridSection } from '@/components/sections/CategoryGrid';
+import { ProcessTimeline } from '@/components/sections/ProcessTimeline';
+import { SegmentsSection } from '@/components/sections/SegmentsSection';
+import { WhyAtithi } from '@/components/sections/WhyAtithi';
+import { ConceptsGallery } from '@/components/sections/ConceptsGallery';
+import { MaterialsStrip } from '@/components/sections/MaterialsStrip';
+import { DevoBhavaBand } from '@/components/sections/DevoBhavaBand';
+import { PartnerCta } from '@/components/sections/PartnerCta';
+import { HomeFaqs } from '@/components/sections/HomeFaqs';
+import { ContactBand } from '@/components/sections/ContactBand';
+import { localBusinessLd } from '@/lib/schema';
+
+export const metadata: Metadata = {
+  title: { absolute: 'Atithi by SMERA · Hotel room interiors, floor to ceiling' },
+  description:
+    'Atithi by SMERA supplies and installs everything a hotel room needs after construction. Dehradun. Nine categories, one team, one schedule.',
+  alternates: { canonical: '/' },
+  openGraph: {
+    title: 'Atithi by SMERA · Hotel room interiors',
+    description: 'From bare walls to the first guest. One partner, nine categories, supplied and installed.',
+    images: ['/images/concepts/mountain-resort-suite.webp'],
+    type: 'website',
+  },
+};
 
 export default function HomePage() {
   return (
     <>
-      {/* Static arch hero (Phase 3 brings the full room-build scroll hero). */}
-      <section className="band-ivory">
-        <Container className="py-16 md:py-24 grid gap-10 md:grid-cols-[1.1fr_1fr] items-center">
-          <div>
-            <div className="flex items-center gap-3 mb-5"><span className="rule-gold" /><Kicker>Atithi by SMERA · Hotel room interiors</Kicker></div>
-            <h1 className="max-w-[16ch]">From bare walls to the first guest.</h1>
-            <p className="mt-5 text-[17px] text-[var(--color-ink-muted)] max-w-[52ch]">
-              {BRAND.intro}
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button href="/quote" size="lg">Get a quotation</Button>
-              <Button href="/catalogue/atithi-catalogue.pdf" variant="secondary" size="lg">Download catalogue</Button>
-            </div>
-          </div>
-          <div className="relative">
-            <ArchImage
-              src="/images/concepts/mountain-resort-suite.webp"
-              alt="Concept of a mountain resort suite with a view onto the valley."
-              concept
-              aspect={4/5}
-              priority
-            />
-          </div>
-        </Container>
-      </section>
-
-      <section className="band-sand">
-        <Container className="py-16 md:py-20">
-          <SectionHeader
-            kicker="This is the foundation"
-            title="The rest of the home page lands in Phase 3."
-            lead="Header, mega menu, mobile menu, footer, floating Call and WhatsApp, enquiry modal, placeholder routes and the styleguide are all live. Visit /styleguide to review the tokens and every primitive."
-          />
-          <div className="mt-8">
-            <Button href="/styleguide" variant="secondary">Open the styleguide</Button>
-          </div>
-        </Container>
-      </section>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessLd()) }} />
+      <HomeHero />
+      <TrustStrip />
+      <NineCategoriesCutaway />
+      <CategoryGridSection />
+      <ProcessTimeline />
+      <SegmentsSection />
+      <WhyAtithi />
+      <ConceptsGallery />
+      <MaterialsStrip />
+      <DevoBhavaBand />
+      <PartnerCta />
+      <HomeFaqs />
+      <ContactBand />
     </>
   );
 }

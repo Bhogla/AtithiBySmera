@@ -23,8 +23,9 @@ export function Header() {
             src="/images/logo/atithi.png"
             alt=""
             aria-hidden
-            width={120} height={44}
-            className="h-[34px] md:h-[40px] w-auto"
+            width={160} height={56}
+            className="h-[42px] md:h-[50px] w-auto"
+            priority
           />
           <span className="sr-only">{BRAND.name}</span>
         </Link>

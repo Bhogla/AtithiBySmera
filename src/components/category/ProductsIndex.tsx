@@ -59,13 +59,13 @@ export function ProductsIndex({ categories }: { categories: Category[] }) {
         })}
       </div>
 
-      {/* Grid */}
-      <ul data-testid="category-grid" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Grid — equal row heights via items-stretch + full-height card chain */}
+      <ul data-testid="category-grid" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr items-stretch">
         {visible.map(c => (
-          <li key={c.slug}>
+          <li key={c.slug} className="h-full">
             <Link
               href={`/products/${c.slug}`}
-              className="group block overflow-hidden rounded-[12px] border border-[var(--color-line)] bg-[var(--color-ivory)] shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-rise)] transition-shadow"
+              className="group flex h-full flex-col overflow-hidden rounded-[12px] border border-[var(--color-line)] bg-[var(--color-ivory)] shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-rise)] transition-shadow"
             >
               <div className="relative">
                 <div className="relative aspect-[4/3] bg-[var(--color-sand)]">
@@ -81,7 +81,7 @@ export function ProductsIndex({ categories }: { categories: Category[] }) {
               </div>
 
               {/* Split-style band: maroon number panel on the left, title + line + groups on the right. */}
-              <div className="grid grid-cols-[88px_1fr]">
+              <div className="grid grid-cols-[88px_1fr] flex-1 items-stretch">
                 <div className="bg-[var(--color-maroon-700)] text-[var(--color-ivory)] flex items-center justify-center py-5">
                   <span
                     className="text-[42px] leading-none text-[var(--color-gold-500)]"
@@ -90,12 +90,13 @@ export function ProductsIndex({ categories }: { categories: Category[] }) {
                     {c.number}
                   </span>
                 </div>
-                <div className="p-5">
+                <div className="p-5 flex flex-col">
                   <h3 className="text-[22px]">{c.title}</h3>
                   <p className="mt-1 text-[13px] text-[var(--color-ink-muted)] line-clamp-2">{c.oneLine}</p>
                   <p
-                    className="mt-3 text-[11px] uppercase tracking-[0.1em] text-[var(--color-ink-muted)]"
+                    className="mt-3 text-[11px] uppercase tracking-[0.1em] text-[var(--color-ink-muted)] line-clamp-2"
                     style={{ fontFamily: 'var(--font-label)' }}
+                    title={c.groups.map(g => g.name).join(' · ')}
                   >
                     {c.groups.map(g => g.name).join(' · ')}
                   </p>

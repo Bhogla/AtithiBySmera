@@ -96,10 +96,10 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         </nav>
       </Container>
 
-      {/* 1. Hero split panel + arch image */}
+      {/* 1. Hero split panel + arch image — maroon panel centres its content vertically */}
       <Container className="pt-6 md:pt-10 pb-10">
         <div className="grid gap-8 md:grid-cols-[1.05fr_1fr] md:items-stretch">
-          <div className="bg-[var(--color-maroon-700)] text-[var(--color-ivory)] rounded-[14px] p-7 md:p-10 flex flex-col">
+          <div className="bg-[var(--color-maroon-700)] text-[var(--color-ivory)] rounded-[14px] p-7 md:p-10 flex flex-col justify-center">
             <div
               className="text-[64px] md:text-[80px] leading-none text-[var(--color-gold-500)]"
               style={{ fontFamily: 'var(--font-display)', fontWeight: 600 }}
