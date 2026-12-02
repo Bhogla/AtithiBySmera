@@ -12,7 +12,7 @@ export function HomeFaqs() {
   if (!answered.length) return null;
   return (
     <section className="band-sand">
-      <Container className="py-16 md:py-24">
+      <Container className="py-12 md:py-16">
         <SectionHeader kicker="Frequently asked" title="What hotel owners ask first." />
         <ul className="mt-8 divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
           {answered.map((f, i) => {

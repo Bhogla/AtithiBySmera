@@ -11,7 +11,7 @@ export function ContactBand() {
   const showMap = !hasTodo(CONTACT.mapUrl);
   return (
     <section className="band-ivory">
-      <Container className="py-16 md:py-24">
+      <Container className="py-12 md:py-16">
         <SectionHeader kicker="Contact" title="Talk to Atithi." lead="We call back the same working day." />
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <ContactItem icon={<Phone size={18} />}         label="Call" href={CONTACT.phoneHref} value={CONTACT.phone} />

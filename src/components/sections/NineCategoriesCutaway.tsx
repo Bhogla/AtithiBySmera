@@ -20,7 +20,7 @@ export function NineCategoriesCutaway() {
 
   return (
     <section className="band-ivory">
-      <Container className="py-16 md:py-24">
+      <Container className="py-12 md:py-16">
         <SectionHeader
           kicker="One partner, nine categories"
           title="Everything the room needs, under one isometric roof."

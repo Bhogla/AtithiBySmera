@@ -8,7 +8,7 @@ const SITE = 'https://example.com'; // TODO(client): replace with the production
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
-  const base = ['', '/products', '/process', '/design', '/clients', '/about', '/quote', '/contact', '/privacy', '/terms'];
+  const base = ['', '/products', '/process', '/design', '/clients', '/about', '/quote', '/contact', '/catalogue', '/privacy', '/terms'];
   return [
     ...base.map(p => ({ url: SITE + p, lastModified: now })),
     ...CATEGORIES.map(c => ({ url: `${SITE}/products/${c.slug}`, lastModified: now })),

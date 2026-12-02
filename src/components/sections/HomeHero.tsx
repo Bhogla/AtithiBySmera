@@ -15,7 +15,7 @@ import { BRAND } from '@/data/site';
 export function HomeHero() {
   return (
     <section className="band-ivory">
-      <Container className="pt-14 md:pt-20 pb-14 md:pb-24 grid gap-10 md:gap-14 md:grid-cols-[1.08fr_1fr] md:items-center">
+      <Container className="pt-11 md:pt-16 pb-11 md:pb-16 grid gap-10 md:gap-14 md:grid-cols-[1.08fr_1fr] md:items-center">
         <div>
           <div className="flex items-center gap-3 mb-5">
             <span className="rule-gold" />
@@ -27,7 +27,7 @@ export function HomeHero() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button href="/quote" size="lg">Get a quotation</Button>
-            <Button href="/catalogue/atithi-catalogue.pdf" variant="secondary" size="lg">Download catalogue</Button>
+            <Button href="/catalogue" variant="secondary" size="lg">Download catalogue</Button>
           </div>
         </div>
 

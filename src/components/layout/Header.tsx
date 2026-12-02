@@ -2,18 +2,28 @@
 import { useState, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
 import { Phone, Menu, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { Kicker } from '@/components/ui/Kicker';
+import { cn } from '@/lib/cn';
 import { CONTACT, BRAND } from '@/data/site';
 import { PRIMARY_NAV, MEGA_PRODUCTS, MEGA_HOTELS } from '@/data/nav';
 import { MobileMenu } from './MobileMenu';
+
+function matches(pathname: string, item: { href?: string; mega?: string }) {
+  if (item.href) return pathname === item.href || pathname.startsWith(item.href + '/');
+  if (item.mega === 'products') return pathname.startsWith('/products');
+  if (item.mega === 'hotels')   return pathname.startsWith('/hotels');
+  return false;
+}
 
 export function Header() {
   const [open, setOpen] = useState<'products' | 'hotels' | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const closeMega = useCallback(() => setOpen(null), []);
+  const pathname = usePathname() || '/';
 
   return (
     <header className="sticky top-0 z-50 bg-[var(--color-ivory)]/95 backdrop-blur border-b border-[var(--color-line)]">
@@ -32,11 +42,20 @@ export function Header() {
 
         {/* Desktop nav */}
         <nav className="hidden md:flex items-center gap-1.5 relative" onMouseLeave={closeMega}>
-          {PRIMARY_NAV.map(item => (
-            item.mega ? (
+          {PRIMARY_NAV.map(item => {
+            const active = matches(pathname, item);
+            const base = 'px-3 py-2 text-sm font-semibold transition-colors rounded-md border-b-2';
+            const link = cn(
+              base,
+              active
+                ? 'text-[var(--color-maroon-700)] border-[var(--color-gold-500)]'
+                : 'text-[var(--color-walnut-700)] border-transparent hover:text-[var(--color-maroon-700)] hover:border-[var(--color-gold-300)]',
+            );
+            return item.mega ? (
               <button
                 key={item.label}
-                className="flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-[var(--color-walnut-700)] hover:text-[var(--color-maroon-700)] transition-colors cursor-pointer rounded-md"
+                aria-current={active ? 'page' : undefined}
+                className={cn(link, 'flex items-center gap-1.5 cursor-pointer')}
                 onMouseEnter={() => setOpen(item.mega as 'products' | 'hotels')}
                 onFocus={() => setOpen(item.mega as 'products' | 'hotels')}
                 onClick={() => setOpen(open === item.mega ? null : (item.mega as 'products' | 'hotels'))}
@@ -49,13 +68,14 @@ export function Header() {
               <Link
                 key={item.label}
                 href={item.href!}
-                className="px-3 py-2 text-sm font-semibold text-[var(--color-walnut-700)] hover:text-[var(--color-maroon-700)] transition-colors rounded-md"
+                aria-current={active ? 'page' : undefined}
+                className={link}
                 onMouseEnter={closeMega}
               >
                 {item.label}
               </Link>
-            )
-          ))}
+            );
+          })}
           {open && <MegaMenu which={open} onClose={closeMega} />}
         </nav>
 

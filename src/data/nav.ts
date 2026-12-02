@@ -51,7 +51,7 @@ export const FOOTER_SECTIONS = [
       { label: 'About',       href: '/about' },
       { label: 'Get a quotation', href: '/quote' },
       { label: 'Contact',     href: '/contact' },
-      { label: 'Download catalogue', href: '/catalogue/atithi-catalogue.pdf' },
+      { label: 'Download catalogue', href: '/catalogue' },
     ],
   },
 ];

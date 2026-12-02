@@ -3,7 +3,7 @@ import { Container } from '@/components/ui/Container';
 export function DevoBhavaBand() {
   return (
     <section className="band-maroon">
-      <Container className="py-20 md:py-28 text-center">
+      <Container className="py-16 md:py-24 text-center">
         <p
           className="text-[14px] uppercase tracking-[0.22em] text-[var(--color-gold-500)]"
           style={{ fontFamily: 'var(--font-label)', fontWeight: 600 }}

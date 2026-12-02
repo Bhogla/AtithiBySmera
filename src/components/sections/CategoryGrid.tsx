@@ -11,11 +11,11 @@ import { CATEGORIES } from '@/data/categories';
 export function CategoryGridSection() {
   return (
     <section className="band-sand">
-      <Container className="pt-16 md:pt-24 pb-8">
+      <Container className="pt-12 md:pt-16 pb-8">
         <SectionHeader kicker="The catalogue" title="From floor to ceiling." lead="Nine categories, supplied and installed by one team." />
       </Container>
       <ProductsIndex categories={CATEGORIES} />
-      <Container className="pb-16 md:pb-24 flex justify-start">
+      <Container className="pb-12 md:pb-16 flex justify-start">
         <Button href="/products" variant="secondary">Open the full catalogue</Button>
       </Container>
     </section>

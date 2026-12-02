@@ -11,7 +11,7 @@ export function PartnerCta() {
   const [open, setOpen] = useState(false);
   return (
     <section className="band-ivory">
-      <Container className="py-16 md:py-24">
+      <Container className="py-12 md:py-16">
         <SectionHeader kicker="Partner with us" title="Let's plan your next opening together." lead="Share your room count and opening date. We come back with room layouts, material options and a clear plan." />
         <ul className="mt-10 grid gap-5 md:grid-cols-3">
           {PARTNER.map(p => (

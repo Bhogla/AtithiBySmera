@@ -6,7 +6,7 @@ import { MATERIALS } from '@/data/materials';
 export function MaterialsStrip() {
   return (
     <section className="band-ivory">
-      <Container className="py-16 md:py-24">
+      <Container className="py-12 md:py-16">
         <SectionHeader
           kicker="Design inspiration"
           title="Materials we design with."

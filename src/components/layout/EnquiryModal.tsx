@@ -6,9 +6,14 @@ import { Kicker } from '@/components/ui/Kicker';
 import { SEGMENTS } from '@/data/segments';
 import { X } from 'lucide-react';
 
-type Props = { open: boolean; onClose: () => void; source?: 'enquiry' | 'quote' | 'catalogue' | 'contact' };
+type Props = {
+  open: boolean;
+  onClose: () => void;
+  source?: 'enquiry' | 'quote' | 'catalogue' | 'contact';
+  prefillPropertyType?: string;
+};
 
-export function EnquiryModal({ open, onClose, source = 'enquiry' }: Props) {
+export function EnquiryModal({ open, onClose, source = 'enquiry', prefillPropertyType }: Props) {
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -97,7 +102,7 @@ export function EnquiryModal({ open, onClose, source = 'enquiry' }: Props) {
               <select
                 id="propertyType" name="propertyType"
                 className="w-full min-h-[44px] rounded-[8px] border border-[var(--color-line)] bg-[var(--color-ivory)] px-3 text-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)] focus-visible:outline-offset-2 cursor-pointer"
-                defaultValue=""
+                defaultValue={prefillPropertyType ?? ''}
               >
                 <option value="" disabled>Select…</option>
                 {SEGMENTS.map(s => <option key={s.slug} value={s.title}>{s.title}</option>)}

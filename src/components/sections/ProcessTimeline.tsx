@@ -8,7 +8,7 @@ import { PROCESS } from '@/data/process';
 export function ProcessTimeline() {
   return (
     <section className="band-ivory">
-      <Container className="py-16 md:py-24">
+      <Container className="py-12 md:py-16">
         <SectionHeader kicker="How we work" title="From drawing to handover." lead="Six steps, one team. Checkpoints at every stage." />
 
         {/* Desktop: horizontal line + 6 cards */}

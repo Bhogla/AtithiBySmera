@@ -9,7 +9,7 @@ import { CONCEPTS } from '@/data/concepts';
 export function ConceptsGallery() {
   return (
     <section className="band-sand">
-      <Container className="py-16 md:py-24">
+      <Container className="py-12 md:py-16">
         <SectionHeader kicker="Design concepts" title="Rooms we are ready to build." lead="Concept visualisations created by Atithi to show our design direction." />
         <ul className="mt-10 grid gap-5 md:grid-cols-3 auto-rows-fr">
           {CONCEPTS.map((c, i) => (
