@@ -23,7 +23,10 @@ const SCRATCH_PAGES = path.join(WEBSITE, 'scratch', 'brochure-pages');
 // Measured on a 900x639 thumb of page 6 and verified against the other eight pages, which
 // all share the same brochure template. The box sits just right of the maroon panel and
 // just inside the baked label strip.
-const CATEGORY_CROP = { left: 0.305, top: 0.205, right: 0.955, bottom: 0.715 };
+// Tighter window after Phase 1b review: pushed left in to drop the maroon-panel
+// sliver, top down to hide every top-label leader-line stub, bottom down to
+// include the room floor without catching the brochure's bottom labels.
+const CATEGORY_CROP = { left: 0.325, top: 0.230, right: 0.955, bottom: 0.770 };
 
 const CATEGORY_PAGES = [
   [6,  '01-flooring'],

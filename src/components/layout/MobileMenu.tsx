@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { X, ChevronDown, ChevronUp, Phone, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Kicker } from '@/components/ui/Kicker';
@@ -11,6 +10,11 @@ import { WA } from '@/lib/whatsapp';
 
 type Props = { open: boolean; onClose: () => void };
 
+/**
+ * Full-height ivory drawer that sits UNDER the header. No grey wash over the
+ * header area so the logo stays legible when the panel is open. Large Cormorant
+ * links, two expandable groups, primary CTA + phone at the bottom.
+ */
 export function MobileMenu({ open, onClose }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [exp, setExp] = useState<'products' | 'hotels' | null>('products');
@@ -19,132 +23,171 @@ export function MobileMenu({ open, onClose }: Props) {
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'Tab') {
+        const root = panelRef.current;
+        if (!root) return;
+        const focusable = root.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), select, input, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        if (!focusable.length) return;
+        const first = focusable[0], last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    };
     window.addEventListener('keydown', onKey);
-    // simple focus trap: focus first link after mount
-    const t = setTimeout(() => panelRef.current?.querySelector<HTMLElement>('a, button')?.focus(), 30);
-    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); clearTimeout(t); };
+    const t = setTimeout(() => panelRef.current?.querySelector<HTMLElement>('button, a')?.focus(), 30);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKey);
+      clearTimeout(t);
+    };
   }, [open, onClose]);
 
   if (!open) return null;
 
   return (
     <div
+      ref={panelRef}
       role="dialog"
       aria-modal="true"
       aria-label="Main menu"
-      className="fixed inset-0 z-[90] bg-[rgba(42,30,26,0.45)] md:hidden"
-      onClick={onClose}
+      data-lenis-prevent
+      className="fixed inset-x-0 top-[68px] z-[60] bg-[var(--color-ivory)] md:hidden
+                 overflow-y-auto overscroll-contain flex flex-col"
+      style={{ height: 'calc(100dvh - 68px)' }}
     >
-      <div
-        ref={panelRef}
-        data-lenis-prevent
-        className="absolute right-0 top-0 h-full w-[88vw] max-w-[380px] bg-[var(--color-ivory)]
-                   shadow-[var(--shadow-rise)] overflow-y-auto overscroll-contain"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between h-[68px] px-5 border-b border-[var(--color-line)]">
-          <Kicker>Menu</Kicker>
-          <button
-            aria-label="Close menu"
-            onClick={onClose}
-            className="rounded-full p-2 -m-2 text-[var(--color-walnut-700)] hover:bg-[var(--color-sand)] cursor-pointer"
-          >
-            <X size={22} />
-          </button>
-        </div>
+      <div className="flex items-center justify-between px-5 pt-5 pb-3">
+        <Kicker>Menu</Kicker>
+        <button
+          aria-label="Close menu"
+          onClick={onClose}
+          className="rounded-full p-2 -m-2 text-[var(--color-walnut-700)] hover:bg-[var(--color-sand)] cursor-pointer"
+        >
+          <X size={24} />
+        </button>
+      </div>
 
-        <nav className="py-2">
-          <Expandable
-            label="Products"
-            open={exp === 'products'}
-            onToggle={() => setExp(exp === 'products' ? null : 'products')}
-          >
-            <ul className="pl-3">
-              {MEGA_PRODUCTS.map(p => (
-                <li key={p.slug}>
-                  <Link href={p.href} onClick={onClose}
-                    className="flex gap-3 py-2.5 px-2 rounded-md hover:bg-[var(--color-sand)]">
-                    <span className="w-10 h-10 shrink-0 rounded-md overflow-hidden bg-[var(--color-sand)] relative">
-                      <Image src={p.thumb} alt="" aria-hidden fill sizes="40px" className="object-cover" />
+      <nav className="flex-1 px-1" aria-label="Primary">
+        <Expandable
+          label="Products"
+          count={MEGA_PRODUCTS.length}
+          open={exp === 'products'}
+          onToggle={() => setExp(exp === 'products' ? null : 'products')}
+        >
+          <ul data-testid="mobile-products-list" className="pb-2">
+            {MEGA_PRODUCTS.map(p => (
+              <li key={p.slug}>
+                <Link
+                  href={p.href}
+                  onClick={onClose}
+                  className="flex items-baseline gap-4 px-6 py-3 hover:bg-[var(--color-sand)] rounded-md"
+                >
+                  <span
+                    className="text-[var(--color-gold-500)] tabular-nums shrink-0 w-7 text-right"
+                    style={{ fontFamily: 'var(--font-label)', fontWeight: 600 }}
+                  >
+                    {p.number}
+                  </span>
+                  <span className="min-w-0">
+                    <span
+                      className="block text-[20px] leading-tight text-[var(--color-walnut-700)]"
+                      style={{ fontFamily: 'var(--font-display)' }}
+                    >
+                      {p.title}
                     </span>
-                    <span className="min-w-0">
-                      <span className="block font-[var(--font-display)] text-[16px] text-[var(--color-walnut-700)]">
-                        <span className="text-[var(--color-gold-500)] mr-2">{p.number}</span>{p.title}
-                      </span>
-                      <span className="block text-[12px] text-[var(--color-ink-muted)] line-clamp-1">{p.oneLine}</span>
+                    <span className="block text-[12px] text-[var(--color-ink-muted)] mt-0.5 line-clamp-1">
+                      {p.oneLine}
                     </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Expandable>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Expandable>
 
-          <PlainLink href="/process" onClose={onClose}>How we work</PlainLink>
+        <TopLink href="/process" onClose={onClose}>How we work</TopLink>
 
-          <Expandable
-            label="Who we serve"
-            open={exp === 'hotels'}
-            onToggle={() => setExp(exp === 'hotels' ? null : 'hotels')}
-          >
-            <ul className="pl-3">
-              {MEGA_HOTELS.map(h => (
-                <li key={h.slug}>
-                  <Link href={h.href} onClick={onClose}
-                    className="block py-2.5 px-2 rounded-md hover:bg-[var(--color-sand)] text-[var(--color-walnut-700)] font-semibold">
+        <Expandable
+          label="Who we serve"
+          count={MEGA_HOTELS.length}
+          open={exp === 'hotels'}
+          onToggle={() => setExp(exp === 'hotels' ? null : 'hotels')}
+        >
+          <ul className="pb-2">
+            {MEGA_HOTELS.map(h => (
+              <li key={h.slug}>
+                <Link href={h.href} onClick={onClose}
+                  className="block px-6 py-3 hover:bg-[var(--color-sand)] rounded-md">
+                  <span
+                    className="block text-[18px] leading-tight text-[var(--color-walnut-700)]"
+                    style={{ fontFamily: 'var(--font-display)' }}
+                  >
                     {h.title}
-                    <span className="block text-[12px] font-normal text-[var(--color-ink-muted)]">{h.line}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Expandable>
+                  </span>
+                  <span className="block text-[12px] text-[var(--color-ink-muted)] mt-0.5">{h.line}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Expandable>
 
-          <PlainLink href="/design"  onClose={onClose}>Design</PlainLink>
-          <PlainLink href="/clients" onClose={onClose}>Clients</PlainLink>
-          <PlainLink href="/about"   onClose={onClose}>About</PlainLink>
-          <PlainLink href="/contact" onClose={onClose}>Contact</PlainLink>
-        </nav>
+        <TopLink href="/design"  onClose={onClose}>Design</TopLink>
+        <TopLink href="/clients" onClose={onClose}>Clients</TopLink>
+        <TopLink href="/about"   onClose={onClose}>About</TopLink>
+        <TopLink href="/contact" onClose={onClose}>Contact</TopLink>
+      </nav>
 
-        <div className="p-5 border-t border-[var(--color-line)] space-y-3">
-          <Button href="/quote" className="w-full justify-center" onClick={onClose as any}>Get a quotation</Button>
-          <div className="grid grid-cols-2 gap-2">
-            <Button href={CONTACT.phoneHref} variant="secondary" size="sm" className="justify-center">
-              <Phone size={14} aria-hidden /> Call
-            </Button>
-            <Button href={WA.general()} variant="secondary" size="sm" className="justify-center">
-              <MessageCircle size={14} aria-hidden /> WhatsApp
-            </Button>
-          </div>
+      <div className="mt-auto px-5 py-5 border-t border-[var(--color-line)] bg-[var(--color-sand)]/50 space-y-3">
+        <Button href="/quote" className="w-full justify-center" size="lg">Get a quotation</Button>
+        <div className="grid grid-cols-2 gap-2">
+          <a
+            href={CONTACT.phoneHref}
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] rounded-[10px] border border-[var(--color-line)] text-sm font-semibold text-[var(--color-walnut-700)] hover:bg-[var(--color-ivory)]"
+          >
+            <Phone size={14} aria-hidden /> {CONTACT.phone}
+          </a>
+          <a
+            href={WA.general()}
+            target="_blank" rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] rounded-[10px] border border-[var(--color-line)] text-sm font-semibold text-[var(--color-walnut-700)] hover:bg-[var(--color-ivory)]"
+          >
+            <MessageCircle size={14} aria-hidden /> WhatsApp
+          </a>
         </div>
       </div>
     </div>
   );
 }
 
-function PlainLink({ href, children, onClose }: { href: string; children: React.ReactNode; onClose: () => void }) {
+function TopLink({ href, children, onClose }: { href: string; children: React.ReactNode; onClose: () => void }) {
   return (
     <Link href={href} onClick={onClose}
-      className="block px-5 py-3 text-[15px] font-semibold text-[var(--color-walnut-700)] hover:bg-[var(--color-sand)] border-t border-[var(--color-line)]">
+      className="block mx-3 px-3 py-4 text-[20px] text-[var(--color-walnut-700)] hover:bg-[var(--color-sand)] border-t border-[var(--color-line)]"
+      style={{ fontFamily: 'var(--font-display)' }}>
       {children}
     </Link>
   );
 }
 
-function Expandable({ label, open, onToggle, children }: {
-  label: string; open: boolean; onToggle: () => void; children: React.ReactNode;
+function Expandable({ label, count, open, onToggle, children }: {
+  label: string; count: number; open: boolean; onToggle: () => void; children: React.ReactNode;
 }) {
   return (
-    <div className="border-t border-[var(--color-line)]">
+    <div className="border-t border-[var(--color-line)] mx-3">
       <button
-        className="w-full flex items-center justify-between px-5 py-3 text-[15px] font-semibold text-[var(--color-walnut-700)] hover:bg-[var(--color-sand)] cursor-pointer"
+        className="w-full flex items-center justify-between px-3 py-4 cursor-pointer text-left"
         onClick={onToggle}
         aria-expanded={open}
       >
-        {label}
-        {open ? <ChevronUp size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}
+        <span className="text-[20px] text-[var(--color-walnut-700)]" style={{ fontFamily: 'var(--font-display)' }}>
+          {label} <span className="text-[13px] text-[var(--color-ink-muted)] align-middle">({count})</span>
+        </span>
+        {open ? <ChevronUp size={18} aria-hidden /> : <ChevronDown size={18} aria-hidden />}
       </button>
-      {open && <div className="pb-2 px-3">{children}</div>}
+      {open && <div>{children}</div>}
     </div>
   );
 }

@@ -21,28 +21,46 @@ export type Hotspot = {
 
 export type Faq = { q: string; a: string; todo?: boolean };
 
+export type Zone = 'floor' | 'ceiling-walls' | 'room' | 'bath';
+
 export type Category = {
   id: number;
   number: string;      // "01" … "09", for the maroon panel display
   slug: string;        // route slug, kebab-case
   title: string;
   oneLine: string;
+  zone: Zone;          // filter chip: 01 floor, 02-03 ceiling-walls, 04-06 room, 07 bath, 08-09 room
   heroImage: string;
   cutaway: { image: string; hotspots: Hotspot[] };
   groups: ProductGroup[];
   faqs: Faq[];
 };
 
+export const ZONES: { id: Zone | 'all'; label: string }[] = [
+  { id: 'all',           label: 'All' },
+  { id: 'floor',         label: 'Floor' },
+  { id: 'ceiling-walls', label: 'Ceiling and walls' },
+  { id: 'room',          label: 'Room' },
+  { id: 'bath',          label: 'Bath' },
+];
+
+// Baseline FAQ set per category. Known answers (supply + install, custom sizes)
+// come from the brochure; lead-time stays TODO(client) until confirmed, so it
+// never appears on the site.
 const todoFaqs: Faq[] = [
-  { q: 'Do you install, or only supply?', a: 'TODO(client): confirm install scope and crew.', todo: true },
-  { q: 'What is the typical lead time for 20 rooms in this category?', a: 'TODO(client): typical timeline.', todo: true },
-  { q: 'Can you match custom sizes and finishes?', a: 'TODO(client): confirm custom scope.', todo: true },
+  { q: 'Do you install, or only supply?',
+    a: 'Both. Supply and installation are part of every category quotation. The Atithi crew handles the install on site.' },
+  { q: 'Can you match custom sizes and finishes?',
+    a: 'Yes. Furniture is made to your room drawings, and sizes, finishes and branding are set per room type.' },
+  { q: 'What is the typical lead time for 20 rooms in this category?',
+    a: 'TODO(client): typical timeline.', todo: true },
 ];
 
 export const CATEGORIES: Category[] = [
   {
     id: 1, number: '01', slug: 'flooring', title: 'Flooring',
     oneLine: 'Floors that look right on day one and stay that way through thousands of check-ins.',
+    zone: 'floor' as const,
     heroImage: '/images/categories/01-flooring/hero.webp',
     cutaway: {
       image: '/images/cutaways/01-flooring.webp',
@@ -64,6 +82,7 @@ export const CATEGORIES: Category[] = [
   {
     id: 2, number: '02', slug: 'ceilings', title: 'Ceilings',
     oneLine: 'Ceilings that set the mood of every room and hide what guests should never see.',
+    zone: 'ceiling-walls' as const,
     heroImage: '/images/categories/02-ceilings/hero.webp',
     cutaway: {
       image: '/images/cutaways/02-ceilings.webp',
@@ -89,6 +108,7 @@ export const CATEGORIES: Category[] = [
   {
     id: 3, number: '03', slug: 'walls', title: 'Walls',
     oneLine: 'Wall finishes that give every room its character and stand up to daily hotel use.',
+    zone: 'ceiling-walls' as const,
     heroImage: '/images/categories/03-walls/hero.webp',
     cutaway: {
       image: '/images/cutaways/03-walls.webp',
@@ -110,6 +130,7 @@ export const CATEGORIES: Category[] = [
   {
     id: 4, number: '04', slug: 'lighting-electricals', title: 'Lighting & Electricals',
     oneLine: 'Warm, layered lighting and simple controls that guests understand at a glance.',
+    zone: 'room' as const,
     heroImage: '/images/categories/04-lighting-electricals/hero.webp',
     cutaway: {
       image: '/images/cutaways/04-lighting-electricals.webp',
@@ -131,6 +152,7 @@ export const CATEGORIES: Category[] = [
   {
     id: 5, number: '05', slug: 'furniture', title: 'Furniture',
     oneLine: 'Hotel furniture made to your room drawings and built for heavy daily use.',
+    zone: 'room' as const,
     heroImage: '/images/categories/05-furniture/hero.webp',
     cutaway: {
       image: '/images/cutaways/05-furniture.webp',
@@ -152,6 +174,7 @@ export const CATEGORIES: Category[] = [
   {
     id: 6, number: '06', slug: 'bedding-linen', title: 'Bedding & Linen',
     oneLine: 'The details guests actually touch, and remember.',
+    zone: 'room' as const,
     heroImage: '/images/categories/06-bedding-linen/hero.webp',
     cutaway: {
       image: '/images/cutaways/06-bedding-linen.webp',
@@ -173,6 +196,7 @@ export const CATEGORIES: Category[] = [
   {
     id: 7, number: '07', slug: 'bathroom', title: 'Bathroom',
     oneLine: 'Complete hotel bathrooms, from sanitaryware to the last towel hook.',
+    zone: 'bath' as const,
     heroImage: '/images/categories/07-bathroom/hero.webp',
     cutaway: {
       image: '/images/cutaways/07-bathroom.webp',
@@ -194,6 +218,7 @@ export const CATEGORIES: Category[] = [
   {
     id: 8, number: '08', slug: 'appliances-amenities', title: 'Appliances & Amenities',
     oneLine: 'Everything in the room that makes a stay comfortable from the first hour.',
+    zone: 'room' as const,
     heroImage: '/images/categories/08-appliances-amenities/hero.webp',
     cutaway: {
       image: '/images/cutaways/08-appliances-amenities.webp',
@@ -215,6 +240,7 @@ export const CATEGORIES: Category[] = [
   {
     id: 9, number: '09', slug: 'doors-safety', title: 'Doors & Safety',
     oneLine: 'Secure entrances and the safety equipment every property needs.',
+    zone: 'room' as const,
     heroImage: '/images/categories/09-doors-safety/hero.webp',
     cutaway: {
       image: '/images/cutaways/09-doors-safety.webp',

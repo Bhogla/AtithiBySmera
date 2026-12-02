@@ -1,41 +1,43 @@
-import Link from 'next/link';
-import Image from 'next/image';
+import type { Metadata } from 'next';
 import { Container } from '@/components/ui/Container';
-import { SectionHeader } from '@/components/ui/SectionHeader';
+import { Button } from '@/components/ui/Button';
 import { Kicker } from '@/components/ui/Kicker';
-import { Card } from '@/components/ui/Card';
 import { CATEGORIES } from '@/data/categories';
+import { ProductsIndex } from '@/components/category/ProductsIndex';
 
-export const metadata = {
-  title: 'Products · 9 categories, floor to ceiling',
-  description: 'The Atithi catalogue: nine categories of hotel room interiors, supplied and installed.',
+export const metadata: Metadata = {
+  title: 'Products · One partner, nine categories',
+  description:
+    'Nine categories of hotel room interiors, supplied and installed by Atithi by SMERA. Browse by room zone: floor, ceiling and walls, room, bath.',
+  alternates: { canonical: '/products' },
 };
 
-export default function ProductsIndex() {
+export default function ProductsPage() {
   return (
-    <Container className="py-16 md:py-24">
-      <SectionHeader kicker="Catalogue · 9 categories" title="One partner, nine categories." />
-      <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {CATEGORIES.map(c => (
-          <li key={c.slug}>
-            <Link href={`/products/${c.slug}`} className="block focus:outline-none">
-              <Card className="overflow-hidden h-full cursor-pointer">
-                <div className="relative aspect-[4/3] bg-[var(--color-sand)]">
-                  <Image src={c.heroImage} alt="" aria-hidden fill sizes="(min-width:1024px) 380px, 46vw" className="object-cover" />
-                </div>
-                <div className="p-5">
-                  <Kicker className="!text-[var(--color-gold-500)]">{c.number}</Kicker>
-                  <h3 className="mt-1 text-[22px]">{c.title}</h3>
-                  <p className="mt-2 text-[14px] text-[var(--color-ink-muted)] line-clamp-2">{c.oneLine}</p>
-                  <p className="mt-3 text-[12px] text-[var(--color-ink-muted)] uppercase tracking-[0.08em]">
-                    {c.groups.map(g => g.name).join(' · ')}
-                  </p>
-                </div>
-              </Card>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Container>
+    <>
+      <Container className="pt-16 md:pt-24 pb-10">
+        <div className="flex items-center gap-3 mb-5">
+          <span className="rule-gold" />
+          <Kicker>The catalogue</Kicker>
+        </div>
+        <h1 className="max-w-[18ch]">One partner, nine categories.</h1>
+        <p className="mt-5 max-w-[56ch] text-[17px] text-[var(--color-ink-muted)]">
+          Everything a hotel room needs after construction, through one team. Browse by room zone, or open any category.
+        </p>
+      </Container>
+
+      <ProductsIndex categories={CATEGORIES} />
+
+      <section className="band-sand">
+        <Container className="py-16 md:py-20 text-center">
+          <h2 className="mx-auto">Not sure where to start?</h2>
+          <p className="mx-auto mt-4 text-[var(--color-ink-muted)]">We walk your rooms, share material options and come back with a clear room-wise quotation.</p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Button href="/quote" size="lg">Get a quotation</Button>
+            <Button href="tel:+918126475070" variant="secondary" size="lg">Call Atithi</Button>
+          </div>
+        </Container>
+      </section>
+    </>
   );
 }

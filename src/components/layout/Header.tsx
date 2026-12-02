@@ -38,6 +38,7 @@ export function Header() {
                 className="flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-[var(--color-walnut-700)] hover:text-[var(--color-maroon-700)] transition-colors cursor-pointer rounded-md"
                 onMouseEnter={() => setOpen(item.mega as 'products' | 'hotels')}
                 onFocus={() => setOpen(item.mega as 'products' | 'hotels')}
+                onClick={() => setOpen(open === item.mega ? null : (item.mega as 'products' | 'hotels'))}
                 aria-expanded={open === item.mega}
                 aria-haspopup="true"
               >

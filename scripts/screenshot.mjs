@@ -34,7 +34,17 @@ try {
     for (const t of targets) {
       const url = `http://localhost:3000${t.route}`;
       await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
-      await new Promise(r => setTimeout(r, 600)); // let fonts + fade-ins settle
+      // Trigger lazy-loaded images and whileInView reveals by scrolling the page end-to-end.
+      await page.evaluate(async () => {
+        await new Promise(resolve => {
+          let y = 0; const step = window.innerHeight * 0.8;
+          const i = setInterval(() => {
+            window.scrollTo(0, y); y += step;
+            if (y > document.body.scrollHeight) { clearInterval(i); window.scrollTo(0, 0); resolve(); }
+          }, 60);
+        });
+      });
+      await new Promise(r => setTimeout(r, 900));
       const file = path.join(OUT, `${v.tag}-${t.file}.jpg`);
       await page.screenshot({ path: file, type: 'jpeg', quality: 80, fullPage: true });
       console.log(`${v.tag.padStart(4)}  ${t.route.padEnd(24)}  ${path.relative(process.cwd(), file)}`);
