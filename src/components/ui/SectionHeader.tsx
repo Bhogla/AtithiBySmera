@@ -20,9 +20,8 @@ export function SectionHeader({ kicker, title, lead, align = 'left', className }
     >
       {kicker && (
         <div className="mb-4 flex items-center gap-3">
-          {align === 'center' && <span className="rule-gold" />}
-          <Kicker>{kicker}</Kicker>
           <span className="rule-gold" />
+          <Kicker>{kicker}</Kicker>
         </div>
       )}
       <h2 className="font-[var(--font-display)]">{title}</h2>

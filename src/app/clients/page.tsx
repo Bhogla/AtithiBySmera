@@ -51,7 +51,7 @@ export default function ClientsPage() {
             {clients.map(c => (
               <li key={c.slug} className="rounded-[10px] border border-[var(--color-line)] bg-[var(--color-ivory)] p-4">
                 <div className="relative h-[72px]">
-                  <Image src={c.src} alt={`${c.name} logo`} fill sizes="200px" className="object-contain" />
+                  <Image src={c.src} alt={`${c.name} logo`} fill sizes="200px" className="object-contain mix-blend-multiply" />
                 </div>
                 <p className="mt-2 text-[12px] text-center text-[var(--color-ink-muted)]" style={{ fontFamily: 'var(--font-label)' }}>{c.name}</p>
               </li>

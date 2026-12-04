@@ -38,7 +38,7 @@ function ContactItem({ icon, label, value, href }:
     </>
   );
   return (
-    <li className="rounded-[12px] border border-[var(--color-line)] p-5 bg-[var(--color-ivory)]">
+    <li className="rounded-[12px] border border-[var(--color-line)] p-5 bg-[var(--color-ivory)] shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-rise)] transition-shadow duration-300">
       {href ? <a href={href} className="block" target={href.startsWith('http') ? '_blank' : undefined} rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}>{Inner}</a> : <div>{Inner}</div>}
     </li>
   );

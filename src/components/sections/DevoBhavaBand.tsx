@@ -2,7 +2,9 @@ import { Container } from '@/components/ui/Container';
 
 export function DevoBhavaBand() {
   return (
-    <section className="band-maroon">
+    <section className="band-maroon relative overflow-hidden">
+      {/* Decorative gold line accent */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-16 h-px bg-[var(--color-gold-500)]" />
       <Container className="py-16 md:py-24 text-center">
         <p
           className="text-[14px] uppercase tracking-[0.22em] text-[var(--color-gold-500)]"
@@ -17,6 +19,7 @@ export function DevoBhavaBand() {
           It is how we plan every room. One team, one schedule, one point of responsibility, from room layout to handover.
         </p>
       </Container>
+      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-px bg-[var(--color-gold-500)]" />
     </section>
   );
 }

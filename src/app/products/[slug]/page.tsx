@@ -161,13 +161,13 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
           <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {c.groups.map(g => (
               <li key={g.slug} id={`group-${g.slug}`} className="rounded-[12px] border border-[var(--color-line)] bg-[var(--color-ivory)] overflow-hidden">
-                <div className="relative aspect-[4/3] bg-[var(--color-sand)]">
+                <div className="relative aspect-[4/3]">
                   <Image
                     src={g.image}
                     alt={`${g.name} for hotel rooms, supplied and installed by Atithi.`}
                     fill loading="eager"
                     sizes="(min-width:1024px) 320px, (min-width:640px) 46vw, 92vw"
-                    className="object-cover"
+                    className="object-contain p-3 mix-blend-multiply"
                   />
                 </div>
                 <div className="p-5">

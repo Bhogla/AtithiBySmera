@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn';
 import Link from 'next/link';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-type Variant = 'primary' | 'secondary' | 'ghost';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'outline-light';
 type Size = 'sm' | 'md' | 'lg';
 
 const base =
@@ -22,6 +22,9 @@ const variants: Record<Variant, string> = {
   ghost:
     'bg-transparent text-[var(--color-maroon-700)] ' +
     'hover:text-[var(--color-maroon-900)] hover:bg-[var(--color-maroon-100)]',
+  'outline-light':
+    'bg-transparent text-[var(--color-ivory)] border border-[var(--color-ivory)]/60 ' +
+    'hover:bg-[var(--color-ivory)]/15 hover:border-[var(--color-ivory)]',
 };
 
 const sizes: Record<Size, string> = {

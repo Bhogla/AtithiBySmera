@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState, useEffect, useCallback } from 'react';
+import { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import Image from 'next/image';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/Button';
@@ -11,8 +11,6 @@ import { HeroPins, HeroPinDebugOverlay } from './HeroPins';
 
 import manifestData from '../../../public/room-build/manifest.json';
 
-const HEADER_HEIGHT_DESKTOP = 76;
-const HEADER_HEIGHT_MOBILE = 68;
 const WRAPPER_HEIGHT_DESKTOP = '800vh';
 const WRAPPER_HEIGHT_MOBILE = '700vh';
 
@@ -41,15 +39,15 @@ function ScrollHero() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [debug, setDebug] = useState(false);
   const [debugCoords, setDebugCoords] = useState<string | null>(null);
-  const [headerHeight, setHeaderHeight] = useState(HEADER_HEIGHT_DESKTOP);
+  const [headerHeight, setHeaderHeight] = useState(76);
 
   useEffect(() => {
-    setHeaderHeight(window.innerWidth < 768 ? HEADER_HEIGHT_MOBILE : HEADER_HEIGHT_DESKTOP);
+    setHeaderHeight(window.innerWidth < 768 ? 68 : 76);
     try { setDebug(new URLSearchParams(window.location.search).get('debug') === 'pins'); } catch {}
   }, []);
 
-  const chapters = HERO_CHAPTERS.map(ch => ({ id: ch.id, holdShare: ch.holdShare }));
-  const { activeChapter, progress, isMobile } = useFrameSequence({
+  const chapters = useMemo(() => HERO_CHAPTERS.map(ch => ({ id: ch.id, holdShare: ch.holdShare, focusY: ch.focusY })), []);
+  const { activeChapter, progress, isMobile, coverTransform } = useFrameSequence({
     manifest: manifestData,
     chapters,
     wrapperRef,
@@ -70,7 +68,6 @@ function ScrollHero() {
     const viewH = window.innerHeight - headerHeight;
     const scrollRange = wrapper.offsetHeight - viewH;
     const segments = buildSimpleProgress(chapters, manifestData);
-    // Find the hold segment for this chapter
     let holdIdx = 0;
     for (const seg of segments) {
       if (seg.isHold) {
@@ -87,17 +84,25 @@ function ScrollHero() {
   const currentChapter = HERO_CHAPTERS[activeChapter];
   const showClosing = activeChapter === HERO_CHAPTERS.length - 1 && progress > 0.92;
 
+  const srcDims = isMobile
+    ? { w: manifestData.mobile.width, h: manifestData.mobile.height }
+    : { w: manifestData.desktop.width, h: manifestData.desktop.height };
+
   return (
     <div
       ref={wrapperRef}
       style={{ height: isMobile ? WRAPPER_HEIGHT_MOBILE : WRAPPER_HEIGHT_DESKTOP }}
       className="relative"
     >
+      {/* Sticky hero box: starts right below the header, fills the rest of the viewport */}
       <div
-        className="sticky top-0 w-full overflow-hidden relative"
-        style={{ height: `100svh` }}
+        className="sticky w-full overflow-hidden relative"
+        style={{
+          top: `var(--header-h)`,
+          height: `calc(100svh - var(--header-h))`,
+        }}
       >
-        {/* Poster fallback shown before canvas draws */}
+        {/* Poster fallback */}
         <div className="absolute inset-0">
           <Image
             src={isMobile ? '/room-build/poster-mobile.webp' : '/room-build/poster-desktop.webp'}
@@ -106,72 +111,80 @@ function ScrollHero() {
             priority
             sizes="100vw"
             className="object-cover"
+            style={{ objectPosition: `center ${(HERO_CHAPTERS[0].focusY * 100)}%` }}
           />
         </div>
 
-        {/* Canvas */}
-        <div
-          className="absolute left-0 right-0 bottom-0"
-          style={{ top: `${headerHeight}px` }}
-        >
-          <canvas
-            ref={canvasRef}
-            role="img"
-            aria-label={HERO_ARIA_LABEL}
-            className="w-full h-full object-cover"
-          />
+        {/* Canvas — fills the entire sticky box */}
+        <canvas
+          ref={canvasRef}
+          role="img"
+          aria-label={HERO_ARIA_LABEL}
+          className="absolute inset-0 w-full h-full"
+        />
 
-          {/* Concept chip */}
-          <div className="absolute right-3 top-3 z-20">
-            <ConceptChip />
-          </div>
+        {/* Scrims — start at the very top of the box */}
+        <div className="absolute inset-x-0 top-0 h-[55%] bg-gradient-to-b from-[rgba(42,30,26,0.50)] via-[rgba(42,30,26,0.18)] to-transparent pointer-events-none" />
+        <div className="absolute inset-x-0 bottom-0 h-[40%] bg-gradient-to-t from-[rgba(42,30,26,0.50)] to-transparent pointer-events-none" />
 
-          {/* Chapter text overlay */}
-          <ChapterOverlay
-            chapter={currentChapter}
-            showClosing={showClosing}
+        {/* Concept chip — keep out of right safe zone */}
+        <div className="absolute top-3 z-20 hidden md:block" style={{ right: '96px' }}>
+          <ConceptChip />
+        </div>
+
+        {/* Chapter text overlay */}
+        <ChapterOverlay
+          chapter={currentChapter}
+          showClosing={showClosing}
+          isMobile={isMobile}
+        />
+
+        {/* Pins */}
+        {currentChapter.pins.length > 0 && (
+          <HeroPins
+            pins={currentChapter.pins}
+            visible={!showClosing}
             isMobile={isMobile}
+            mobileCrop={manifestData.mobile.crop}
+            coverTransform={coverTransform}
+            srcWidth={srcDims.w}
+            srcHeight={srcDims.h}
           />
+        )}
 
-          {/* Pins */}
-          {currentChapter.pins.length > 0 && (
-            <HeroPins
-              pins={currentChapter.pins}
-              visible={true}
-              isMobile={isMobile}
-              mobileCrop={manifestData.mobile.crop}
+        {/* Debug overlay */}
+        {debug && (
+          <>
+            <HeroPinDebugOverlay
+              onCapture={(x, y) => setDebugCoords(`x: ${x.toFixed(1)}, y: ${y.toFixed(1)}`)}
+              coverTransform={coverTransform}
+              srcWidth={srcDims.w}
+              srcHeight={srcDims.h}
             />
-          )}
-
-          {/* Debug overlay */}
-          {debug && (
-            <>
-              <HeroPinDebugOverlay onCapture={(x, y) => setDebugCoords(`x: ${x.toFixed(1)}, y: ${y.toFixed(1)}`)} />
-              {debugCoords && (
-                <div className="absolute top-12 left-3 bg-black text-white px-2 py-1 text-xs rounded z-50">
-                  Copied: {debugCoords}
-                </div>
-              )}
-              <div className="absolute bottom-12 left-3 bg-black/80 text-white px-2 py-1 text-xs rounded z-50">
-                Chapter: {activeChapter + 1} ({currentChapter.id}) | Progress: {(progress * 100).toFixed(1)}% | Mobile: {String(isMobile)}
+            {debugCoords && (
+              <div className="absolute top-12 left-3 bg-black text-white px-2 py-1 text-xs rounded z-50">
+                Copied: {debugCoords}
               </div>
-            </>
-          )}
+            )}
+            <div className="absolute bottom-12 left-3 bg-black/80 text-white px-2 py-1 text-xs rounded z-50">
+              Chapter: {activeChapter + 1} ({currentChapter.id}) | Progress: {(progress * 100).toFixed(1)}% | Mobile: {String(isMobile)}
+            </div>
+          </>
+        )}
 
-          {/* Progress dots */}
-          <ProgressDots
-            active={activeChapter}
-            onSelect={scrollToChapter}
-          />
+        {/* Progress dots — keep out of right safe zone */}
+        <ProgressDots
+          active={activeChapter}
+          onSelect={scrollToChapter}
+        />
 
-          {/* Skip intro */}
-          <button
-            onClick={skipToContent}
-            className="absolute bottom-4 right-4 z-20 text-[11px] font-semibold text-[var(--color-ivory)] bg-[var(--color-walnut-700)]/60 backdrop-blur-sm px-3 py-1.5 rounded-full hover:bg-[var(--color-walnut-700)]/80 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)]"
-          >
-            Skip intro
-          </button>
-        </div>
+        {/* Skip intro — bottom-left, above chapter text */}
+        <button
+          onClick={skipToContent}
+          className="absolute bottom-6 left-6 z-20 text-[11px] font-semibold text-[var(--color-ivory)] bg-[var(--color-walnut-700)]/60 backdrop-blur-sm px-3 py-1.5 rounded-full hover:bg-[var(--color-walnut-700)]/80 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)] flex items-center gap-1.5"
+        >
+          Skip intro <span aria-hidden>&#8595;</span>
+        </button>
       </div>
     </div>
   );
@@ -193,29 +206,27 @@ function ChapterOverlay({
     return (
       <div className={cn(
         'absolute z-10 px-5 md:px-10 transition-opacity duration-500',
-        isMobile ? 'top-4 left-0 right-0' : 'top-[8%] left-0 right-0',
+        isMobile ? 'top-4 left-0 right-[88px]' : 'top-[6%] left-0 right-[88px]',
       )}>
-        {/* Light scrim behind text in the sky area */}
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[rgba(255,255,255,0.35)] to-transparent rounded-xl" />
         <div className="max-w-2xl">
           {chapter.kicker && (
             <div className="flex items-center gap-3 mb-4">
               <span className="rule-gold" />
-              <Kicker>{chapter.kicker}</Kicker>
+              <Kicker className="!text-[var(--color-gold-300)]">{chapter.kicker}</Kicker>
             </div>
           )}
-          <h1 className="text-[clamp(1.75rem,4.5vw,3.25rem)] leading-[1.1] font-[var(--font-display)] text-[#3E100F] max-w-[16ch]">
+          <h1 className="text-[clamp(1.75rem,4.5vw,3.25rem)] leading-[1.1] font-[var(--font-display)] text-[#3E100F] drop-shadow-[0_1px_6px_rgba(248,243,234,0.4)] max-w-[16ch]">
             {chapter.heading}
           </h1>
           {chapter.line && (
-            <p className="mt-3 text-[clamp(0.9rem,1.8vw,1.1rem)] text-[var(--color-walnut-700)] max-w-[48ch]">
+            <p className="mt-3 text-[clamp(0.9rem,1.8vw,1.1rem)] text-[var(--color-walnut-700)] drop-shadow-[0_1px_3px_rgba(248,243,234,0.3)] max-w-[48ch]">
               {chapter.line}
             </p>
           )}
           {chapter.showButtons && (
             <div className="mt-6 flex flex-wrap gap-3">
               <Button href="/contact" size="lg">Get a quotation</Button>
-              <Button href="/catalogue" variant="secondary" size="lg">Download catalogue</Button>
+              <Button href="/catalogue" variant="outline-light" size="lg">Download catalogue</Button>
             </div>
           )}
         </div>
@@ -226,32 +237,32 @@ function ChapterOverlay({
   return (
     <div className={cn(
       'absolute z-10 transition-opacity duration-500',
-      isMobile ? 'bottom-16 left-4 right-4' : 'bottom-20 left-8 right-8',
+      isMobile ? 'bottom-20 left-4 right-[88px]' : 'bottom-16 left-8 right-[96px]',
     )}>
       {showClosing && isK6 ? (
-        <div className="text-center">
-          <p className="text-[clamp(1.25rem,3vw,2rem)] font-[var(--font-display)] text-[var(--color-ivory)] drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">
+        <div className={isMobile ? '' : ''}>
+          <p className="font-[var(--font-display)] text-[var(--color-ivory)] drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]" style={{ fontSize: 'clamp(1.25rem, 3vw, 2rem)' }}>
             {chapter.closingLine}
           </p>
-          <div className="mt-5 flex flex-wrap gap-3 justify-center">
+          <div className="mt-5 flex flex-wrap gap-3">
             <Button href="/contact" size="lg">Get a quotation</Button>
-            <Button href="/catalogue" variant="secondary" size="lg">Download catalogue</Button>
+            <Button href="/catalogue" variant="outline-light" size="lg">Download catalogue</Button>
           </div>
         </div>
       ) : (
         <div>
           {chapter.heading && (
-            <p className="text-[clamp(1.1rem,2.5vw,1.75rem)] font-[var(--font-display)] text-[var(--color-ivory)] drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">
+            <p className="font-[var(--font-display)] text-[var(--color-ivory)] drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]" style={{ fontSize: 'clamp(1.6rem, 3vw, 2.5rem)' }}>
               {chapter.heading}
             </p>
           )}
           {chapter.line && !chapter.heading && (
-            <p className="text-[clamp(0.85rem,1.6vw,1.1rem)] text-[var(--color-ivory)] drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)] font-medium">
+            <p className="font-[var(--font-display)] text-[var(--color-ivory)] drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]" style={{ fontSize: 'clamp(1.6rem, 3vw, 2.5rem)' }}>
               {chapter.line}
             </p>
           )}
           {chapter.line && chapter.heading && (
-            <p className="mt-1 text-[clamp(0.8rem,1.4vw,0.95rem)] text-[var(--color-ivory)]/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)]">
+            <p className="mt-1 text-[clamp(0.85rem, 1.4vw, 1rem)] text-[var(--color-ivory)]/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)]">
               {chapter.line}
             </p>
           )}
@@ -265,30 +276,39 @@ function ProgressDots({ active, onSelect }: { active: number; onSelect: (i: numb
   return (
     <nav
       aria-label="Hero chapters"
-      className="absolute right-3 md:right-5 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-3"
+      className="absolute top-1/2 -translate-y-1/2 z-20 flex flex-col gap-4"
+      style={{ right: '96px' }}
     >
-      {PROGRESS_DOTS.map((dot, i) => (
-        <button
-          key={dot.id}
-          onClick={() => onSelect(i)}
-          aria-label={`${dot.number}. ${dot.label}`}
-          aria-current={active === i ? 'step' : undefined}
-          title={dot.label}
-          className={cn(
-            'w-2.5 h-2.5 rounded-full border transition-all duration-300 cursor-pointer',
-            'focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)] focus-visible:outline-offset-2',
-            active === i
-              ? 'bg-[var(--color-gold-500)] border-[var(--color-gold-500)] scale-125'
-              : 'bg-[var(--color-ivory)]/50 border-[var(--color-ivory)]/70 hover:bg-[var(--color-gold-300)]',
-          )}
-        />
-      ))}
+      {PROGRESS_DOTS.map((dot, i) => {
+        const isActive = active === i;
+        return (
+          <button
+            key={dot.id}
+            onClick={() => onSelect(i)}
+            aria-label={`${dot.number}. ${dot.label}`}
+            aria-current={isActive ? 'step' : undefined}
+            title={dot.label}
+            className={cn(
+              'group relative flex items-center justify-center transition-all duration-300 cursor-pointer',
+              'focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)] focus-visible:outline-offset-2',
+              isActive ? 'w-8 h-8' : 'w-3.5 h-3.5',
+            )}
+          >
+            {isActive ? (
+              <span className="w-8 h-8 rounded-full bg-[var(--color-gold-500)] shadow-[0_2px_8px_rgba(0,0,0,0.3)] flex items-center justify-center text-[11px] font-bold text-[var(--color-maroon-900)]" style={{ fontFamily: 'var(--font-label)' }}>
+                {dot.number}
+              </span>
+            ) : (
+              <span className="w-3.5 h-3.5 rounded-full border-2 border-[var(--color-ivory)] bg-[var(--color-ivory)]/30 shadow-[0_1px_4px_rgba(0,0,0,0.3)] group-hover:bg-[var(--color-gold-300)] group-hover:border-[var(--color-gold-300)] transition-colors" />
+            )}
+          </button>
+        );
+      })}
     </nav>
   );
 }
 
-// Helper to build progress segments (duplicated from hook for scrollToChapter)
-function buildSimpleProgress(chapters: { id: string; holdShare: number }[], manifest: typeof manifestData) {
+function buildSimpleProgress(chapters: { id: string; holdShare: number; focusY: number }[], manifest: typeof manifestData) {
   const totalHold = chapters.reduce((s, c) => s + c.holdShare, 0);
   const chapterFrames = manifest.chapters;
   const segments: { scrollStart: number; scrollEnd: number; isHold: boolean }[] = [];

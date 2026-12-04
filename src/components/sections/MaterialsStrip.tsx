@@ -14,14 +14,14 @@ export function MaterialsStrip() {
         />
         <ul className="mt-10 grid grid-cols-2 md:grid-cols-3 gap-5">
           {MATERIALS.map(m => (
-            <li key={m.slug} className="rounded-[12px] overflow-hidden border border-[var(--color-line)] bg-[var(--color-ivory)]">
-              <div className="relative aspect-[4/3] bg-[var(--color-ivory)]">
+            <li key={m.slug} className="rounded-[12px] overflow-hidden border border-[var(--color-line)] bg-[var(--color-ivory)] shadow-[var(--shadow-soft)]">
+              <div className="relative aspect-[4/3]">
                 <Image
                   src={m.image}
                   alt={`${m.title} material.`}
                   fill
                   sizes="(min-width:1024px) 320px, (min-width:640px) 32vw, 46vw"
-                  className="object-contain p-4"
+                  className="object-contain p-4 mix-blend-multiply"
                 />
               </div>
               <div className="p-4 border-t border-[var(--color-line)]">

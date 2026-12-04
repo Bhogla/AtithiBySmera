@@ -14,7 +14,7 @@ export function ConceptsGallery() {
         <ul className="mt-10 grid gap-5 md:grid-cols-3 auto-rows-fr">
           {CONCEPTS.map((c, i) => (
             <li key={c.slug} className={i === 0 ? 'md:col-span-1' : ''}>
-              <article className="h-full rounded-[12px] overflow-hidden border border-[var(--color-line)] bg-[var(--color-ivory)]">
+              <article className="h-full rounded-[12px] overflow-hidden border border-[var(--color-line)] bg-[var(--color-ivory)] shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-rise)] transition-shadow duration-300">
                 <div className="relative aspect-[4/3] bg-[var(--color-sand)]">
                   <Image
                     src={c.image}

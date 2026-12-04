@@ -32,6 +32,9 @@
   --radius-md: 10px;
   --radius-lg: 14px;
 
+  --header-h-mobile: 68px;
+  --header-h: 76px;
+
   --shadow-soft: 0 1px 2px rgba(42,30,26,0.06), 0 8px 24px rgba(42,30,26,0.06);
   --shadow-rise: 0 2px 6px rgba(42,30,26,0.08), 0 16px 40px rgba(42,30,26,0.10);
 }

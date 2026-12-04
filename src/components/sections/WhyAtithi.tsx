@@ -16,15 +16,15 @@ export function WhyAtithi() {
           {WHY.map((r, i) => {
             const Icon = ICONS[i] ?? UserRound;
             return (
-              <li key={r.number} className="rounded-[12px] border border-[var(--color-line)] p-6 bg-[var(--color-ivory)]">
+              <li key={r.number} className="rounded-[12px] border border-[var(--color-line)] p-6 bg-[var(--color-ivory)] shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-rise)] transition-shadow duration-300">
                 <div className="flex items-start justify-between gap-3">
                   <span
-                    className="text-[26px] leading-none text-[var(--color-gold-500)]"
+                    className="text-[28px] leading-none text-[var(--color-gold-500)]"
                     style={{ fontFamily: 'var(--font-display)', fontWeight: 600 }}
                   >
                     {r.number}
                   </span>
-                  <span className="shrink-0 w-10 h-10 rounded-full bg-[var(--color-sand)] flex items-center justify-center text-[var(--color-maroon-700)]">
+                  <span className="shrink-0 w-10 h-10 rounded-full bg-[var(--color-maroon-100)] flex items-center justify-center text-[var(--color-maroon-700)]">
                     <Icon size={18} aria-hidden />
                   </span>
                 </div>

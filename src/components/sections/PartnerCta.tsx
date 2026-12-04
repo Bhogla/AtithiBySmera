@@ -15,7 +15,7 @@ export function PartnerCta() {
         <SectionHeader kicker="Partner with us" title="Let's plan your next opening together." lead="Share your room count and opening date. We come back with room layouts, material options and a clear plan." />
         <ul className="mt-10 grid gap-5 md:grid-cols-3">
           {PARTNER.map(p => (
-            <li key={p.number} className="rounded-[12px] border border-[var(--color-line)] p-6 bg-[var(--color-ivory)]">
+            <li key={p.number} className="rounded-[12px] border border-[var(--color-line)] p-6 bg-[var(--color-ivory)] shadow-[var(--shadow-soft)]">
               <div className="text-[36px] leading-none text-[var(--color-gold-500)]" style={{ fontFamily: 'var(--font-display)', fontWeight: 600 }}>
                 {p.number}
               </div>

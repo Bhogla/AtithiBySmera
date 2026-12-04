@@ -27,7 +27,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 bg-[var(--color-ivory)]/95 backdrop-blur border-b border-[var(--color-line)]">
-      <Container className="flex items-center justify-between h-[68px] md:h-[76px]">
+      <Container className="flex items-center justify-between h-[var(--header-h-mobile)] md:h-[var(--header-h)]">
         <Link href="/" aria-label={`${BRAND.name} home`} className="flex items-center gap-3">
           <Image
             src="/images/logo/atithi.png"

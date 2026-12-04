@@ -3,10 +3,6 @@ import { Container } from '@/components/ui/Container';
 import { Kicker } from '@/components/ui/Kicker';
 import { visibleClients, CLIENTS_DISCLAIMERS } from '@/data/clients';
 
-/**
- * Quiet row of group-company client logos. We NEVER claim these hotels are
- * Atithi's clients — the brochure's two disclaimer sentences sit beneath.
- */
 export function TrustStrip() {
   const clients = visibleClients();
   return (
@@ -16,15 +12,15 @@ export function TrustStrip() {
           <span className="rule-gold" />
           <Kicker>Group-company references</Kicker>
         </div>
-        <ul className="flex flex-wrap items-center justify-between gap-y-6 gap-x-4">
+        <ul className="flex flex-wrap items-center justify-between gap-y-6 gap-x-6 md:gap-x-8">
           {clients.map(c => (
             <li key={c.slug} className="shrink-0">
-              <div className="relative h-[42px] md:h-[52px] w-[120px] md:w-[140px]">
+              <div className="relative h-[30px] md:h-[40px] w-[100px] md:w-[130px]">
                 <Image
                   src={c.src}
                   alt={`${c.name} logo`}
                   fill sizes="140px"
-                  className="object-contain grayscale opacity-75 hover:grayscale-0 hover:opacity-100 transition duration-200"
+                  className="object-contain mix-blend-multiply opacity-50 hover:opacity-100 transition duration-300"
                 />
               </div>
             </li>
