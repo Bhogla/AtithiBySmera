@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { HomeHero } from '@/components/sections/HomeHero';
+import { RoomJourneyHero } from '@/components/hero/RoomJourneyHero';
 import { TrustStrip } from '@/components/sections/TrustStrip';
 import { NineCategoriesCutaway } from '@/components/sections/NineCategoriesCutaway';
 import { CategoryGridSection } from '@/components/sections/CategoryGrid';
@@ -31,7 +31,7 @@ export default function HomePage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessLd()) }} />
-      <HomeHero />
+      <RoomJourneyHero />
       <TrustStrip />
       <NineCategoriesCutaway />
       <CategoryGridSection />
