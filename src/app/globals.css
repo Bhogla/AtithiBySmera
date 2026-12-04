@@ -32,8 +32,8 @@
   --radius-md: 10px;
   --radius-lg: 14px;
 
-  --header-h-mobile: 68px;
-  --header-h: 76px;
+  --header-h-mobile: 64px;
+  --header-h: 80px;
 
   --shadow-soft: 0 1px 2px rgba(42,30,26,0.06), 0 8px 24px rgba(42,30,26,0.06);
   --shadow-rise: 0 2px 6px rgba(42,30,26,0.08), 0 16px 40px rgba(42,30,26,0.10);
@@ -140,3 +140,17 @@
 /* Hide scrollbars on mega-menu-style horizontal scrollers but allow wheel/touch */
 .scroll-x-hidden-bar::-webkit-scrollbar { display: none; }
 .scroll-x-hidden-bar { scrollbar-width: none; }
+
+/* Hero: mobile text panel swaps chapters with a short fade-up */
+@keyframes hero-panel-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.hero-panel-in { animation: hero-panel-in 400ms ease-out both; }
+@media (prefers-reduced-motion: reduce) { .hero-panel-in { animation: none; } }
+
+/* Hide floating CTA on phones while the scroll hero is in view */
+@media (max-width: 767px) {
+  body.hero-active .floating-cta { opacity: 0; pointer-events: none; }
+}
+.floating-cta { transition: opacity 300ms ease; }

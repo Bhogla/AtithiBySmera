@@ -28,23 +28,23 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50 bg-[var(--color-ivory)]/95 backdrop-blur border-b border-[var(--color-line)]">
       <Container className="flex items-center justify-between h-[var(--header-h-mobile)] md:h-[var(--header-h)]">
-        <Link href="/" aria-label={`${BRAND.name} home`} className="flex items-center gap-3">
+        <Link href="/" aria-label={`${BRAND.name} home`} className="flex items-center shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)] focus-visible:outline-offset-2">
           <Image
             src="/images/logo/atithi.png"
             alt=""
             aria-hidden
-            width={160} height={56}
-            className="h-[42px] md:h-[50px] w-auto"
+            width={142} height={48}
+            className="h-[36px] md:h-[48px] w-auto"
             priority
           />
           <span className="sr-only">{BRAND.name}</span>
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden md:flex items-center gap-1.5 relative" onMouseLeave={closeMega}>
+        <nav className="hidden lg:flex items-center gap-1 relative" onMouseLeave={closeMega}>
           {PRIMARY_NAV.map(item => {
             const active = matches(pathname, item);
-            const base = 'px-3 py-2 text-sm font-semibold transition-colors rounded-md border-b-2';
+            const base = 'px-2.5 lg:px-4 py-2 text-[14px] lg:text-[16px] font-semibold transition-colors rounded-md border-b-2 focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)] focus-visible:outline-offset-2';
             const link = cn(
               base,
               active
@@ -62,7 +62,7 @@ export function Header() {
                 aria-expanded={open === item.mega}
                 aria-haspopup="true"
               >
-                {item.label} <ChevronDown size={14} aria-hidden />
+                {item.label} <ChevronDown size={16} aria-hidden />
               </button>
             ) : (
               <Link
@@ -83,15 +83,15 @@ export function Header() {
         <div className="flex items-center gap-2 md:gap-3">
           <a
             href={CONTACT.phoneHref}
-            className="hidden lg:flex items-center gap-2 text-sm font-semibold text-[var(--color-walnut-700)] hover:text-[var(--color-maroon-700)] transition-colors"
+            className="hidden xl:flex items-center gap-2 text-[15px] font-semibold text-[var(--color-walnut-700)] hover:text-[var(--color-maroon-700)] transition-colors rounded-md focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)] focus-visible:outline-offset-2"
           >
-            <Phone size={16} aria-hidden /> {CONTACT.phone}
+            <Phone size={18} aria-hidden /> {CONTACT.phone}
           </a>
-          <Button href="/quote" size="sm" className="hidden sm:inline-flex">Get a quotation</Button>
+          <Button href="/quote" size="md" className="hidden sm:inline-flex">Get a quotation</Button>
           <button
             aria-label="Open menu"
             onClick={() => setMobileOpen(true)}
-            className="md:hidden rounded-md p-2 text-[var(--color-walnut-700)] hover:bg-[var(--color-sand)] cursor-pointer"
+            className="lg:hidden flex items-center justify-center w-[44px] h-[44px] rounded-md text-[var(--color-walnut-700)] hover:bg-[var(--color-sand)] cursor-pointer"
           >
             <Menu size={22} aria-hidden />
           </button>
@@ -130,11 +130,11 @@ function MegaMenu({ which, onClose }: { which: 'products' | 'hotels'; onClose: (
                 <Image src={it.thumb} alt="" aria-hidden fill sizes="80px" className="object-cover" />
               </div>
               <div className="min-w-0">
-                {it.number && <Kicker className="!text-[10px] !tracking-[0.14em] text-[var(--color-gold-500)]">{it.number}</Kicker>}
-                <div className="font-[var(--font-display)] text-[17px] text-[var(--color-walnut-700)] group-hover:text-[var(--color-maroon-700)] transition-colors">
+                {it.number && <Kicker className="!text-[11px] !tracking-[0.14em] text-[var(--color-gold-500)]">{it.number}</Kicker>}
+                <div className="font-[var(--font-display)] text-[18px] text-[var(--color-walnut-700)] group-hover:text-[var(--color-maroon-700)] transition-colors">
                   {it.title}
                 </div>
-                <p className="text-[12px] text-[var(--color-ink-muted)] leading-snug mt-0.5 line-clamp-2">
+                <p className="text-[13px] text-[var(--color-ink-muted)] leading-snug mt-0.5 line-clamp-2">
                   {it.oneLine ?? it.line}
                 </p>
               </div>

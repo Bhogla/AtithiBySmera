@@ -23,7 +23,7 @@ export function NineCategoriesCutaway() {
       <Container className="py-12 md:py-16">
         <SectionHeader
           kicker="One partner, nine categories"
-          title="Everything the room needs, under one isometric roof."
+          title="Everything the room needs, from one partner."
           lead="Flip through all nine. Each pin opens that category page."
         />
 

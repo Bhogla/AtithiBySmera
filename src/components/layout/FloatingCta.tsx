@@ -5,7 +5,7 @@ import { WA } from '@/lib/whatsapp';
 
 export function FloatingCta() {
   return (
-    <div className="fixed right-4 bottom-4 md:right-6 md:bottom-6 z-40 flex flex-col gap-3">
+    <div className="floating-cta fixed right-4 bottom-4 md:right-6 md:bottom-6 z-40 flex flex-col gap-3">
       <a
         href={WA.general()}
         aria-label="Chat on WhatsApp"

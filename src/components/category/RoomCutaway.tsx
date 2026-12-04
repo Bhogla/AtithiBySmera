@@ -55,7 +55,8 @@ export function RoomCutaway({ image, alt, hotspots, groups, rangeId }: Props) {
     try {
       const el = document.getElementById(`group-${slug}`);
       if (!el) return;
-      const y = el.getBoundingClientRect().top + window.scrollY - 96; // 96 = sticky header pad
+      const headerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 80;
+      const y = el.getBoundingClientRect().top + window.scrollY - headerH - 16;
       window.scrollTo({ top: y, behavior: 'smooth' });
     } catch { /* noop */ }
   };

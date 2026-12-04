@@ -55,9 +55,10 @@ export function MobileMenu({ open, onClose }: Props) {
       aria-modal="true"
       aria-label="Main menu"
       data-lenis-prevent
-      className="fixed inset-x-0 top-[68px] z-[60] bg-[var(--color-ivory)] md:hidden
-                 overflow-y-auto overscroll-contain flex flex-col"
-      style={{ height: 'calc(100dvh - 68px)' }}
+      className="fixed inset-x-0 z-[60] bg-[var(--color-ivory)] lg:hidden
+                 overflow-y-auto overscroll-contain flex flex-col
+                 top-[var(--header-h-mobile)] md:top-[var(--header-h)]"
+      style={{ height: `calc(100dvh - var(--header-h-mobile))` }}
     >
       <div className="flex items-center justify-between px-5 pt-5 pb-3">
         <Kicker>Menu</Kicker>

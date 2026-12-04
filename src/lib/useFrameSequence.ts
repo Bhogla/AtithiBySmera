@@ -142,10 +142,53 @@ function getActiveChapter(progress: number, segments: Segment[], chapterCount: n
   return chapterCount - 1;
 }
 
-export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, headerHeight = 76 }: FrameSequenceOptions) {
+/** Camera focus (cover-crop Y) for a scroll position: fixed during a hold, eased between chapters. */
+function focusAt(progress: number, segments: Segment[], chapters: Chapter[]) {
+  const p = Math.max(0, Math.min(1, progress));
+  let holdIdx = -1;
+  for (const seg of segments) {
+    if (seg.isHold) holdIdx++;
+    if (p >= seg.scrollStart && p <= seg.scrollEnd) {
+      const from = chapters[holdIdx]?.focusY ?? 0.5;
+      if (seg.isHold) return from;
+      const to = chapters[holdIdx + 1]?.focusY ?? from;
+      const t = (p - seg.scrollStart) / (seg.scrollEnd - seg.scrollStart || 1);
+      const e = t * t * (3 - 2 * t);
+      return from + (to - from) * e;
+    }
+  }
+  return chapters[chapters.length - 1]?.focusY ?? 0.5;
+}
+
+/**
+ * Chapter text is shown only while the video sits on (or very near) that chapter's key frame,
+ * so a heading never floats over the next scene. `margin` = share of the neighbouring
+ * transition where the text may still show while it fades.
+ */
+function textChapterAt(progress: number, segments: Segment[], margin = 0.12) {
+  const p = Math.max(0, Math.min(1, progress));
+  let holdIdx = -1;
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i];
+    if (!seg.isHold) continue;
+    holdIdx++;
+    const prev = segments[i - 1];
+    const next = segments[i + 1];
+    const start = seg.scrollStart - (prev ? (prev.scrollEnd - prev.scrollStart) * margin : 0);
+    const end = seg.scrollEnd + (next ? (next.scrollEnd - next.scrollStart) * margin : 0);
+    if (p >= start && p <= end) return holdIdx;
+  }
+  return -1;
+}
+
+export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, headerHeight = 80 }: FrameSequenceOptions) {
   const [activeChapter, setActiveChapter] = useState(0);
   const [progress, setProgress] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
+  // null until the first measurement, so frames are never preloaded for the wrong device
+  const [frameSet, setFrameSet] = useState<'desktop' | 'mobile' | null>(null);
+  // index of the chapter whose text should show right now, or -1 while the video is between chapters
+  const [textChapter, setTextChapter] = useState(0);
   const [coverTransform, setCoverTransform] = useState<CoverTransform>({
     scale: 1, offsetX: 0, offsetY: 0, drawWidth: 0, drawHeight: 0,
   });
@@ -159,6 +202,7 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
   const activeChapterRef = useRef(0);
   const progressRef = useRef(0);
   const isMobileRef = useRef(false);
+  const focusRef = useRef(chapters[0]?.focusY ?? 0.5);
   const coverRef = useRef<CoverTransform>({ scale: 1, offsetX: 0, offsetY: 0, drawWidth: 0, drawHeight: 0 });
 
   // Memoize segments so they don't change on every render
@@ -196,8 +240,7 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
     const srcW = drawImg.naturalWidth;
     const srcH = drawImg.naturalHeight;
 
-    const chapIdx = activeChapterRef.current;
-    const focusY = chaptersRef.current[chapIdx]?.focusY ?? 0.5;
+    const focusY = focusRef.current;
     const transform = computeCoverTransform(srcW, srcH, dstW, dstH, focusY);
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -206,9 +249,11 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
     coverRef.current = transform;
   };
 
-  // Preload frames
+  // Preload frames (re-runs when the device switches between the desktop and mobile frame set)
   useEffect(() => {
-    const mobile = isMobileRef.current;
+    if (!frameSet) return;
+    const mobile = frameSet === 'mobile';
+    let cancelled = false;
     const count = manifest.frameCount;
     framesRef.current = new Array(count).fill(null);
     loadedRef.current = new Array(count).fill(false);
@@ -218,6 +263,7 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
         const img = new window.Image();
         img.decoding = 'async';
         img.onload = () => {
+          if (cancelled) return resolve();
           framesRef.current[idx] = img;
           loadedRef.current[idx] = true;
           if (idx === currentFrameRef.current) drawFrame(idx);
@@ -249,6 +295,7 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
 
       let rIdx = 0;
       const loadBatch = () => {
+        if (cancelled) return;
         const batchEnd = Math.min(rIdx + 8, remaining.length);
         const batch = [];
         for (; rIdx < batchEnd; rIdx++) {
@@ -266,8 +313,9 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
       };
       loadBatch();
     });
+    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [manifest]);
+  }, [manifest, frameSet]);
 
   // Scroll + animation loop — single rAF, no setState in hot path
   useEffect(() => {
@@ -275,6 +323,7 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
     if (!wrapper) return;
 
     let lastChapter = -1;
+    let lastTextChapter: number | null = null;
 
     const tick = () => {
       const rect = wrapper.getBoundingClientRect();
@@ -295,7 +344,17 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
         interpolatedFrameRef.current += diff * 0.3;
         const frameIdx = Math.round(interpolatedFrameRef.current);
 
-        if (frameIdx !== currentFrameRef.current) {
+        const focus = focusAt(rawProgress, segments, chaptersRef.current);
+        const focusChanged = Math.abs(focus - focusRef.current) > 0.001;
+        focusRef.current = focus;
+
+        const textIdx = textChapterAt(rawProgress, segments);
+        if (textIdx !== lastTextChapter) {
+          lastTextChapter = textIdx;
+          setTextChapter(textIdx);
+        }
+
+        if (frameIdx !== currentFrameRef.current || focusChanged) {
           currentFrameRef.current = frameIdx;
           drawFrame(Math.max(0, Math.min(manifest.frameCount - 1, frameIdx)));
         }
@@ -328,15 +387,18 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = container.clientWidth;
       const h = container.clientHeight;
-      const mobile = w / h < 1.2;
+      // Same breakpoint as the CSS layout (Tailwind md = 768px)
+      const mobile = window.innerWidth < 768;
       isMobileRef.current = mobile;
       setIsMobile(mobile);
+      setFrameSet(mobile ? 'mobile' : 'desktop');
 
       canvas.width = w * dpr;
       canvas.height = h * dpr;
       canvas.style.width = '100%';
       canvas.style.height = '100%';
 
+      focusRef.current = focusAt(progressRef.current, segments, chaptersRef.current);
       const targetFrame = scrollToFrame(progressRef.current, segments, manifest.frameCount);
       currentFrameRef.current = targetFrame;
       interpolatedFrameRef.current = targetFrame;
@@ -350,5 +412,5 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [segments, manifest]);
 
-  return { activeChapter, progress, isMobile, coverTransform };
+  return { activeChapter, progress, isMobile, coverTransform, textChapter };
 }
