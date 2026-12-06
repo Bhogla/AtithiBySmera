@@ -81,12 +81,6 @@ export function Header() {
 
         {/* Right cluster */}
         <div className="flex items-center gap-2 md:gap-3">
-          <a
-            href={CONTACT.phoneHref}
-            className="hidden xl:flex items-center gap-2 text-[15px] font-semibold text-[var(--color-walnut-700)] hover:text-[var(--color-maroon-700)] transition-colors rounded-md focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)] focus-visible:outline-offset-2"
-          >
-            <Phone size={18} aria-hidden /> {CONTACT.phone}
-          </a>
           <Button href="/quote" size="md" className="header-cta hidden sm:inline-flex">
             Get a quotation
             <span aria-hidden className="header-cta-chip">
