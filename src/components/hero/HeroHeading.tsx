@@ -71,7 +71,7 @@ export function HeroHeading({ chapter, visible }: { chapter: HeroChapter; visibl
         data-hero-heading={chapter.id}
         className={cn(
           'absolute z-10 flex flex-col items-center text-center',
-          'top-[3%] lg:top-[104px] inset-x-0 mx-auto max-w-[min(860px,80vw)] px-6',
+          'top-[3%] inset-x-0 mx-auto max-w-[min(860px,80vw)] px-6',
           'transition-[opacity,transform] duration-[400ms] ease-out',
           visible
             ? 'opacity-100 translate-y-0'

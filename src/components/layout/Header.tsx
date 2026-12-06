@@ -1,10 +1,11 @@
 'use client';
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Phone, Menu, ChevronDown, ArrowUpRight } from 'lucide-react';
+import { Phone, Menu, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Container } from '@/components/ui/Container';
 import { Kicker } from '@/components/ui/Kicker';
 import { cn } from '@/lib/cn';
 import { CONTACT, BRAND } from '@/data/site';
@@ -24,47 +25,23 @@ export function Header() {
   const closeMega = useCallback(() => setOpen(null), []);
   const pathname = usePathname() || '/';
 
-  // "Notched frame" header skin: only on the home page, only at lg+ (gated in CSS by a
-  // media query, so below 1024px this state is simply never rendered differently), only
-  // while the hero wrapper is in view. RoomJourneyHero exposes its wrapper via
-  // [data-hero-wrapper] so this stays decoupled from the hero's own implementation.
-  const [heroInView, setHeroInView] = useState(false);
-  const notched = pathname === '/' && heroInView;
-
-  useEffect(() => {
-    if (pathname !== '/') { setHeroInView(false); return; }
-    const target = document.querySelector('[data-hero-wrapper]');
-    if (!target) return;
-    const obs = new IntersectionObserver(
-      ([entry]) => setHeroInView(entry.isIntersecting),
-      { threshold: 0.01 },
-    );
-    obs.observe(target);
-    return () => obs.disconnect();
-  }, [pathname]);
-
   return (
-    <header
-      data-hero={notched ? 'in' : 'out'}
-      className="header-root sticky top-0 z-50 bg-[var(--color-ivory)] border-b border-[var(--color-line)]"
-    >
-      <div className="header-row mx-auto w-full max-w-[1200px] px-5 md:px-8 flex items-center justify-between h-[var(--header-h-mobile)] md:h-[var(--header-h)]">
-        <div className="header-cell header-cell-logo flex items-center shrink-0">
-          <Link href="/" aria-label={`${BRAND.name} home`} className="flex items-center shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)] focus-visible:outline-offset-2">
-            <Image
-              src="/images/logo/atithi.png"
-              alt=""
-              aria-hidden
-              width={142} height={48}
-              className="h-[36px] md:h-[48px] w-auto"
-              priority
-            />
-            <span className="sr-only">{BRAND.name}</span>
-          </Link>
-        </div>
+    <header className="sticky top-0 z-50 bg-[var(--color-ivory)] border-b border-[var(--color-line)]">
+      <Container className="flex items-center justify-between h-[var(--header-h-mobile)] md:h-[var(--header-h)]">
+        <Link href="/" aria-label={`${BRAND.name} home`} className="flex items-center shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)] focus-visible:outline-offset-2">
+          <Image
+            src="/images/logo/atithi.png"
+            alt=""
+            aria-hidden
+            width={142} height={48}
+            className="h-[36px] md:h-[48px] w-auto"
+            priority
+          />
+          <span className="sr-only">{BRAND.name}</span>
+        </Link>
 
         {/* Desktop nav */}
-        <nav className="header-cell header-cell-nav hidden lg:flex items-center gap-1 relative" onMouseLeave={closeMega}>
+        <nav className="hidden lg:flex items-center gap-1 relative" onMouseLeave={closeMega}>
           {PRIMARY_NAV.map(item => {
             const active = matches(pathname, item);
             const base = 'px-2.5 lg:px-4 py-2 text-[14px] lg:text-[16px] font-semibold transition-colors rounded-md border-b-2 focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)] focus-visible:outline-offset-2';
@@ -103,26 +80,14 @@ export function Header() {
         </nav>
 
         {/* Right cluster */}
-        <div className="header-cell header-cell-right flex items-center gap-2 md:gap-3">
+        <div className="flex items-center gap-2 md:gap-3">
           <a
             href={CONTACT.phoneHref}
-            className="header-phone hidden xl:flex items-center gap-2 text-[15px] font-semibold text-[var(--color-walnut-700)] hover:text-[var(--color-maroon-700)] transition-colors rounded-md focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)] focus-visible:outline-offset-2"
+            className="hidden xl:flex items-center gap-2 text-[15px] font-semibold text-[var(--color-walnut-700)] hover:text-[var(--color-maroon-700)] transition-colors rounded-md focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)] focus-visible:outline-offset-2"
           >
             <Phone size={18} aria-hidden /> {CONTACT.phone}
           </a>
-          <Button href="/quote" size="md" className="header-cta hidden sm:inline-flex">
-            Get a quotation
-            <span aria-hidden className="header-cta-chip">
-              <ArrowUpRight size={13} strokeWidth={2.5} />
-            </span>
-          </Button>
-          <a
-            href={CONTACT.phoneHref}
-            aria-label={`Call ${CONTACT.phone}`}
-            className="header-icon-btn hidden items-center justify-center w-[44px] h-[44px] shrink-0 rounded-full bg-[var(--color-maroon-700)] text-[var(--color-ivory)] hover:bg-[var(--color-maroon-900)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)] focus-visible:outline-offset-2"
-          >
-            <Phone size={17} aria-hidden />
-          </a>
+          <Button href="/quote" size="md" className="hidden sm:inline-flex">Get a quotation</Button>
           <button
             aria-label="Open menu"
             onClick={() => setMobileOpen(true)}
@@ -131,7 +96,7 @@ export function Header() {
             <Menu size={22} aria-hidden />
           </button>
         </div>
-      </div>
+      </Container>
 
       <MobileMenu open={mobileOpen} onClose={() => setMobileOpen(false)} />
     </header>

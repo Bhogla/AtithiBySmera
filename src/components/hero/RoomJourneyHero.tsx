@@ -7,7 +7,6 @@ import { Kicker } from '@/components/ui/Kicker';
 import { ConceptChip } from '@/components/ui/ConceptChip';
 import { useFrameSequence, buildHeroSegments } from '@/lib/useFrameSequence';
 import { HERO_CHAPTERS, HERO_ARIA_LABEL, PROGRESS_DOTS } from '@/data/heroJourney';
-import { getHeroViewportInset, LG_BREAKPOINT } from '@/lib/heroLayout';
 import { HeroPinDebugOverlay } from './HeroPins';
 import { HeroHeading, HeroScrim } from './HeroHeading';
 
@@ -46,15 +45,12 @@ function ScrollHero() {
   const [perfStats, setPerfStats] = useState<typeof window.__heroStats>(undefined);
 
   useEffect(() => {
-    const updateInset = () => setHeaderHeight(getHeroViewportInset(window.innerWidth));
-    updateInset();
-    window.addEventListener('resize', updateInset);
+    setHeaderHeight(window.innerWidth < 768 ? 64 : 80);
     try {
       const d = new URLSearchParams(window.location.search).get('debug');
       setDebug(d === 'pins');
       setPerfDebug(d === 'perf');
     } catch {}
-    return () => window.removeEventListener('resize', updateInset);
   }, []);
 
   useEffect(() => {
@@ -123,112 +119,101 @@ function ScrollHero() {
   return (
     <div
       ref={wrapperRef}
-      data-hero-wrapper
       style={{ height: isMobile ? WRAPPER_HEIGHT_MOBILE : WRAPPER_HEIGHT_DESKTOP }}
-      className="hero-wrapper relative"
+      className="relative"
     >
-      {/*
-        Below lg: sticky box starts right below the header (unchanged from before).
-        At lg+: the header overlays the hero (see .hero-wrapper's negative margin in
-        globals.css), so this box becomes the "frame" -- ivory, rounded, padded, inset
-        from the viewport edge -- with the actual media living in the inner box below it.
-      */}
+      {/* Sticky hero box: starts right below the header, fills the rest of the viewport */}
       <div
-        className={cn(
-          'sticky w-full overflow-hidden relative',
-          'bg-[var(--color-maroon-900)]',
-          'top-[var(--header-h)] h-[calc(100svh-var(--header-h))]',
-          'lg:top-0 lg:h-[calc(100svh-var(--hero-frame-margin))]',
-          'lg:w-[calc(100%-2*var(--hero-frame-margin))] lg:mx-[var(--hero-frame-margin)]',
-          'lg:bg-[var(--color-ivory)] lg:rounded-[var(--hero-frame-radius)] lg:p-[var(--hero-frame-pad)]',
-        )}
-        style={{ willChange: 'transform', contain: 'layout paint size', transform: 'translateZ(0)' }}
+        className="sticky w-full overflow-hidden relative bg-[var(--color-maroon-900)]"
+        style={{
+          top: `var(--header-h)`,
+          height: `calc(100svh - var(--header-h))`,
+          willChange: 'transform',
+          contain: 'layout paint size',
+          transform: 'translateZ(0)',
+        }}
       >
-        {/* Inner media box: everything below is positioned relative to THIS, not the
-            outer frame, so the 10px frame padding at lg+ is respected automatically. */}
-        <div className="relative w-full h-full overflow-hidden bg-[var(--color-maroon-900)] lg:rounded-[var(--hero-media-radius)]">
-          {/* Media area: full box on desktop; top 58% on phones */}
-          <div className="absolute inset-x-0 top-0 h-[58%] md:inset-0 md:h-full">
-            <div className="absolute inset-0">
-              <Image
-                src={isMobile ? '/room-build/poster-mobile.webp' : '/room-build/poster-desktop.webp'}
-                alt=""
-                fill
-                priority
-                sizes="100vw"
-                className="object-cover"
-                style={{ objectPosition: `center ${(HERO_CHAPTERS[0].focusY * 100)}%` }}
-              />
-            </div>
-            <canvas
-              ref={canvasRef}
-              role="img"
-              aria-label={HERO_ARIA_LABEL}
-              className={cn(
-                'absolute inset-0 w-full h-full transition-opacity duration-300',
-                canvasReady ? 'opacity-100' : 'opacity-0',
-              )}
-              style={{ willChange: 'transform', contain: 'layout paint size', transform: 'translateZ(0)' }}
+        {/* Media area: full box on desktop; top 58% on phones */}
+        <div className="absolute inset-x-0 top-0 h-[58%] md:inset-0 md:h-full">
+          <div className="absolute inset-0">
+            <Image
+              src={isMobile ? '/room-build/poster-mobile.webp' : '/room-build/poster-desktop.webp'}
+              alt=""
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover"
+              style={{ objectPosition: `center ${(HERO_CHAPTERS[0].focusY * 100)}%` }}
             />
-            {/* Concept chip: below the right tab at lg+ (the tab occupies the top 80px) */}
-            <div className="absolute top-3 left-3 z-20 md:left-auto md:right-6 lg:right-6 lg:top-[92px]">
-              <ConceptChip />
-            </div>
           </div>
-
-          {/* Desktop: maroon scrim + shared heading */}
-          <div className="hidden md:block">
-            {HERO_CHAPTERS.map((ch, i) => (
-              <HeroScrim key={`scrim-${ch.id}`} chapter={ch} visible={textChapter === i} />
-            ))}
-            {HERO_CHAPTERS.map((ch, i) => (
-              <HeroHeading key={ch.id} chapter={ch} visible={textChapter === i} />
-            ))}
+          <canvas
+            ref={canvasRef}
+            role="img"
+            aria-label={HERO_ARIA_LABEL}
+            className={cn(
+              'absolute inset-0 w-full h-full transition-opacity duration-300',
+              canvasReady ? 'opacity-100' : 'opacity-0',
+            )}
+            style={{ willChange: 'transform', contain: 'layout paint size', transform: 'translateZ(0)' }}
+          />
+          {/* Concept chip */}
+          <div className="absolute top-3 left-3 z-20 md:left-auto md:right-6 lg:right-10">
+            <ConceptChip />
           </div>
-
-          {/* Phone: solid text panel under the video */}
-          <MobileChapterPanel chapter={currentChapter} index={activeChapter} />
-
-          {/* Debug overlay (?debug=pins) */}
-          {debug && (
-            <>
-              <HeroPinDebugOverlay
-                onCapture={(x, y) => setDebugCoords(`x: ${x.toFixed(1)}, y: ${y.toFixed(1)}`)}
-                coverTransform={coverTransform}
-                srcWidth={srcDims.w}
-                srcHeight={srcDims.h}
-              />
-              {debugCoords && (
-                <div className="absolute top-12 left-3 bg-black text-white px-2 py-1 text-xs rounded z-50">
-                  Copied: {debugCoords}
-                </div>
-              )}
-              <div className="absolute bottom-12 left-3 bg-black/80 text-white px-2 py-1 text-xs rounded z-50">
-                Ch: {activeChapter + 1} ({currentChapter.id}) | Pr: {(progress * 100).toFixed(1)}% | Txt: {textChapter} | Mob: {String(isMobile)}
-              </div>
-            </>
-          )}
-
-          {/* Perf debug overlay (?debug=perf) */}
-          {perfDebug && perfStats && (
-            <div className="absolute top-12 left-3 z-50 bg-black/80 text-white px-2 py-1.5 text-[11px] leading-snug rounded font-mono">
-              drawn {perfStats.drawn} · fallback {perfStats.fallbackDraws} · missed {perfStats.missedFrames}
-              <br />
-              queue {perfStats.queueLength} · resident {perfStats.residentBitmaps} · fetched {perfStats.loadedFiles}
-            </div>
-          )}
-
-          {/* Progress dots: desktop only */}
-          <ProgressDots active={activeChapter} onSelect={scrollToChapter} />
-
-          {/* Skip intro: desktop only, bottom-left */}
-          <button
-            onClick={skipToContent}
-            className="absolute bottom-6 left-6 z-20 hidden md:flex text-[11px] font-semibold text-[var(--color-ivory)] bg-[var(--color-walnut-700)]/75 px-3 py-1.5 rounded-full hover:bg-[var(--color-walnut-700)]/90 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)] items-center gap-1.5"
-          >
-            Skip intro <span aria-hidden>&#8595;</span>
-          </button>
         </div>
+
+        {/* Desktop: maroon scrim + shared heading */}
+        <div className="hidden md:block">
+          {HERO_CHAPTERS.map((ch, i) => (
+            <HeroScrim key={`scrim-${ch.id}`} chapter={ch} visible={textChapter === i} />
+          ))}
+          {HERO_CHAPTERS.map((ch, i) => (
+            <HeroHeading key={ch.id} chapter={ch} visible={textChapter === i} />
+          ))}
+        </div>
+
+        {/* Phone: solid text panel under the video */}
+        <MobileChapterPanel chapter={currentChapter} index={activeChapter} />
+
+        {/* Debug overlay (?debug=pins) */}
+        {debug && (
+          <>
+            <HeroPinDebugOverlay
+              onCapture={(x, y) => setDebugCoords(`x: ${x.toFixed(1)}, y: ${y.toFixed(1)}`)}
+              coverTransform={coverTransform}
+              srcWidth={srcDims.w}
+              srcHeight={srcDims.h}
+            />
+            {debugCoords && (
+              <div className="absolute top-12 left-3 bg-black text-white px-2 py-1 text-xs rounded z-50">
+                Copied: {debugCoords}
+              </div>
+            )}
+            <div className="absolute bottom-12 left-3 bg-black/80 text-white px-2 py-1 text-xs rounded z-50">
+              Ch: {activeChapter + 1} ({currentChapter.id}) | Pr: {(progress * 100).toFixed(1)}% | Txt: {textChapter} | Mob: {String(isMobile)}
+            </div>
+          </>
+        )}
+
+        {/* Perf debug overlay (?debug=perf) */}
+        {perfDebug && perfStats && (
+          <div className="absolute top-12 left-3 z-50 bg-black/80 text-white px-2 py-1.5 text-[11px] leading-snug rounded font-mono">
+            drawn {perfStats.drawn} · fallback {perfStats.fallbackDraws} · missed {perfStats.missedFrames}
+            <br />
+            queue {perfStats.queueLength} · resident {perfStats.residentBitmaps} · fetched {perfStats.loadedFiles}
+          </div>
+        )}
+
+        {/* Progress dots: desktop only */}
+        <ProgressDots active={activeChapter} onSelect={scrollToChapter} />
+
+        {/* Skip intro: desktop only, bottom-left */}
+        <button
+          onClick={skipToContent}
+          className="absolute bottom-6 left-6 z-20 hidden md:flex text-[11px] font-semibold text-[var(--color-ivory)] bg-[var(--color-walnut-700)]/75 px-3 py-1.5 rounded-full hover:bg-[var(--color-walnut-700)]/90 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)] items-center gap-1.5"
+        >
+          Skip intro <span aria-hidden>&#8595;</span>
+        </button>
       </div>
     </div>
   );
