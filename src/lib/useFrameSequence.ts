@@ -142,7 +142,6 @@ function getActiveChapter(progress: number, segments: Segment[], chapterCount: n
   return chapterCount - 1;
 }
 
-/** Camera focus (cover-crop Y) for a scroll position: fixed during a hold, eased between chapters. */
 function focusAt(progress: number, segments: Segment[], chapters: Chapter[]) {
   const p = Math.max(0, Math.min(1, progress));
   let holdIdx = -1;
@@ -160,11 +159,6 @@ function focusAt(progress: number, segments: Segment[], chapters: Chapter[]) {
   return chapters[chapters.length - 1]?.focusY ?? 0.5;
 }
 
-/**
- * Chapter text is shown only while the video sits on (or very near) that chapter's key frame,
- * so a heading never floats over the next scene. `margin` = share of the neighbouring
- * transition where the text may still show while it fades.
- */
 function textChapterAt(progress: number, segments: Segment[], margin = 0.12) {
   const p = Math.max(0, Math.min(1, progress));
   let holdIdx = -1;
@@ -181,21 +175,29 @@ function textChapterAt(progress: number, segments: Segment[], margin = 0.12) {
   return -1;
 }
 
+const MAX_DPR = 1.5;
+
+// How many decoded bitmaps to keep resident around the current frame before evicting
+// the rest (closed + nulled). Desktop frames are ~8MB decoded (1920x1080 RGBA), mobile
+// frames ~2.6MB (720x900 RGBA) -- holding all ~490 decoded bitmaps at once would be
+// several GB, so we only ever keep a window around playback position.
+const CACHE_WINDOW_DESKTOP = 140;
+const CACHE_WINDOW_MOBILE = 80;
+
 export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, headerHeight = 80 }: FrameSequenceOptions) {
   const [activeChapter, setActiveChapter] = useState(0);
   const [progress, setProgress] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
-  // null until the first measurement, so frames are never preloaded for the wrong device
   const [frameSet, setFrameSet] = useState<'desktop' | 'mobile' | null>(null);
-  // index of the chapter whose text should show right now, or -1 while the video is between chapters
   const [textChapter, setTextChapter] = useState(0);
   const [coverTransform, setCoverTransform] = useState<CoverTransform>({
     scale: 1, offsetX: 0, offsetY: 0, drawWidth: 0, drawHeight: 0,
   });
 
-  // Stable refs for hot-path values
-  const framesRef = useRef<(HTMLImageElement | null)[]>([]);
+  const framesRef = useRef<(ImageBitmap | null)[]>([]);
   const loadedRef = useRef<boolean[]>([]);
+  // In-flight decode promises, keyed by frame index, so we never double-decode the same frame.
+  const pendingRef = useRef<Map<number, Promise<void>>>(new Map());
   const rafRef = useRef<number>(0);
   const currentFrameRef = useRef(0);
   const interpolatedFrameRef = useRef(0);
@@ -204,8 +206,13 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
   const isMobileRef = useRef(false);
   const focusRef = useRef(chapters[0]?.focusY ?? 0.5);
   const coverRef = useRef<CoverTransform>({ scale: 1, offsetX: 0, offsetY: 0, drawWidth: 0, drawHeight: 0 });
+  // Cached canvas context -- obtained once on resize, never in the hot path
+  const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
+  // Cached canvas physical dimensions
+  const canvasDimsRef = useRef({ w: 0, h: 0, dpr: 1 });
+  // Precomputed draw rectangle (updated on resize and when focusY changes)
+  const drawRectRef = useRef({ dx: 0, dy: 0, dw: 0, dh: 0 });
 
-  // Memoize segments so they don't change on every render
   const segments = useMemo(() => buildPiecewiseCurve(chapters, manifest), [chapters, manifest]);
   const chaptersRef = useRef(chapters);
   chaptersRef.current = chapters;
@@ -215,41 +222,92 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
     return `/room-build/${mobile ? 'mobile' : 'desktop'}/frame_${num}.webp`;
   };
 
-  const drawFrame = (frameIdx: number) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let drawImg = framesRef.current[frameIdx];
-    if (!drawImg || !drawImg.complete || !drawImg.naturalWidth) {
-      let nearest = frameIdx;
-      for (let d = 1; d < manifest.frameCount; d++) {
-        if (frameIdx - d >= 0 && loadedRef.current[frameIdx - d]) { nearest = frameIdx - d; break; }
-        if (frameIdx + d < manifest.frameCount && loadedRef.current[frameIdx + d]) { nearest = frameIdx + d; break; }
-      }
-      drawImg = framesRef.current[nearest];
-      if (!drawImg || !drawImg.complete || !drawImg.naturalWidth) return;
-    }
-
-    if (canvas.width <= 0 || canvas.height <= 0) return;
-
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const dstW = canvas.width / dpr;
-    const dstH = canvas.height / dpr;
-    const srcW = drawImg.naturalWidth;
-    const srcH = drawImg.naturalHeight;
-
-    const focusY = focusRef.current;
+  const updateDrawRect = (focusY: number) => {
+    const { w, h, dpr } = canvasDimsRef.current;
+    if (w <= 0 || h <= 0) return;
+    const dstW = w / dpr;
+    const dstH = h / dpr;
+    const mobile = isMobileRef.current;
+    const srcW = mobile ? manifest.mobile.width : manifest.desktop.width;
+    const srcH = mobile ? manifest.mobile.height : manifest.desktop.height;
     const transform = computeCoverTransform(srcW, srcH, dstW, dstH, focusY);
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(drawImg, transform.offsetX * dpr, transform.offsetY * dpr, transform.drawWidth * dpr, transform.drawHeight * dpr);
-
+    drawRectRef.current = {
+      dx: transform.offsetX * dpr,
+      dy: transform.offsetY * dpr,
+      dw: transform.drawWidth * dpr,
+      dh: transform.drawHeight * dpr,
+    };
     coverRef.current = transform;
   };
 
-  // Preload frames (re-runs when the device switches between the desktop and mobile frame set)
+  const drawFrame = (frameIdx: number) => {
+    const ctx = ctxRef.current;
+    if (!ctx) return;
+    const { w, h } = canvasDimsRef.current;
+    if (w <= 0 || h <= 0) return;
+
+    let drawImg = framesRef.current[frameIdx];
+    if (!drawImg) {
+      // Not resident in memory right now -- kick off a decode for it and fall back to the
+      // nearest bitmap we do have, so the canvas is never blank while scrubbing fast.
+      decodeFrame(frameIdx, isMobileRef.current);
+      let nearest = -1;
+      for (let d = 1; d < manifest.frameCount; d++) {
+        if (frameIdx - d >= 0 && framesRef.current[frameIdx - d]) { nearest = frameIdx - d; break; }
+        if (frameIdx + d < manifest.frameCount && framesRef.current[frameIdx + d]) { nearest = frameIdx + d; break; }
+      }
+      if (nearest === -1) return;
+      drawImg = framesRef.current[nearest];
+      if (!drawImg) return;
+    }
+
+    const { dx, dy, dw, dh } = drawRectRef.current;
+    ctx.drawImage(drawImg, dx, dy, dw, dh);
+  };
+
+  // Decode a single frame (fetch -> createImageBitmap) and store it, resolving once resident.
+  // Safe to call repeatedly: in-flight decodes for the same frame are shared.
+  const decodeFrame = (idx: number, mobile: boolean): Promise<void> => {
+    if (loadedRef.current[idx]) return Promise.resolve();
+    const pending = pendingRef.current.get(idx);
+    if (pending) return pending;
+
+    const p = fetch(getFramePath(idx, mobile))
+      .then((res) => res.blob())
+      .then((blob) => createImageBitmap(blob))
+      .then((bitmap) => {
+        framesRef.current[idx] = bitmap;
+        loadedRef.current[idx] = true;
+        if (idx === currentFrameRef.current) drawFrame(idx);
+      })
+      .catch(() => {})
+      .finally(() => {
+        pendingRef.current.delete(idx);
+      });
+
+    pendingRef.current.set(idx, p);
+    return p;
+  };
+
+  // Close and release bitmaps far from the current frame so we never hold more than a
+  // bounded window of decoded images in memory at once.
+  const evictFarFrames = (centerIdx: number, mobile: boolean) => {
+    const half = (mobile ? CACHE_WINDOW_MOBILE : CACHE_WINDOW_DESKTOP) / 2;
+    const frames = framesRef.current;
+    for (let i = 0; i < frames.length; i++) {
+      if (!frames[i]) continue;
+      if (Math.abs(i - centerIdx) > half) {
+        frames[i]?.close();
+        frames[i] = null;
+        loadedRef.current[i] = false;
+      }
+    }
+  };
+
+  // Load frames with createImageBitmap: poster is already on screen, so here we load the
+  // first 15% of frames immediately, then chapter keyframes, then the rest progressively
+  // in scroll order during idle time. evictFarFrames (run from the RAF loop) keeps the
+  // resident set bounded regardless of how much we've fetched.
   useEffect(() => {
     if (!frameSet) return;
     const mobile = frameSet === 'mobile';
@@ -257,73 +315,67 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
     const count = manifest.frameCount;
     framesRef.current = new Array(count).fill(null);
     loadedRef.current = new Array(count).fill(false);
+    pendingRef.current.clear();
 
-    const loadFrame = (idx: number): Promise<void> => {
-      return new Promise((resolve) => {
-        const img = new window.Image();
-        img.decoding = 'async';
-        img.onload = () => {
-          if (cancelled) return resolve();
-          framesRef.current[idx] = img;
-          loadedRef.current[idx] = true;
-          if (idx === currentFrameRef.current) drawFrame(idx);
-          resolve();
-        };
-        img.onerror = () => resolve();
-        img.src = getFramePath(idx, mobile);
-      });
-    };
+    const load = (idx: number) => cancelled ? Promise.resolve() : decodeFrame(idx, mobile);
 
-    const firstBatch = Math.min(24, count);
-    const promises: Promise<void>[] = [];
-    for (let i = 0; i < firstBatch; i++) {
-      promises.push(loadFrame(i));
-    }
-
-    Promise.all(promises).then(async () => {
-      const chapterFrames = manifest.chapters.map(c => c.frame - 1);
-      for (const f of chapterFrames) {
-        if (f >= firstBatch && !loadedRef.current[f]) {
-          await loadFrame(f);
-        }
-      }
-
-      const remaining: number[] = [];
-      for (let i = 0; i < count; i++) {
-        if (!loadedRef.current[i]) remaining.push(i);
-      }
-
-      let rIdx = 0;
-      const loadBatch = () => {
+    const runBatched = async (indices: number[], batchSize: number, idleBetween: boolean) => {
+      let i = 0;
+      const step = async () => {
         if (cancelled) return;
-        const batchEnd = Math.min(rIdx + 8, remaining.length);
-        const batch = [];
-        for (; rIdx < batchEnd; rIdx++) {
-          batch.push(loadFrame(remaining[rIdx]));
-        }
-        if (rIdx < remaining.length) {
-          Promise.all(batch).then(() => {
-            if ('requestIdleCallback' in window) {
-              (window as any).requestIdleCallback(loadBatch, { timeout: 200 });
-            } else {
-              setTimeout(loadBatch, 16);
-            }
-          });
+        const batch = indices.slice(i, i + batchSize);
+        i += batchSize;
+        await Promise.all(batch.map(load));
+        if (cancelled || i >= indices.length) return;
+        if (idleBetween && 'requestIdleCallback' in window) {
+          (window as any).requestIdleCallback(step, { timeout: 200 });
+        } else if (idleBetween) {
+          setTimeout(step, 16);
+        } else {
+          await step();
         }
       };
-      loadBatch();
-    });
-    return () => { cancelled = true; };
+      await step();
+    };
+
+    (async () => {
+      // Phase 1: first 15% of frames, immediately.
+      const immediateCount = Math.max(1, Math.round(count * 0.15));
+      const phase1 = Array.from({ length: immediateCount }, (_, i) => i);
+      await runBatched(phase1, 12, false);
+      if (cancelled) return;
+
+      // Phase 2: chapter keyframes (so jumping via progress dots is instant).
+      const chapterFrames = manifest.chapters.map((c) => c.frame - 1).filter((f) => f >= immediateCount);
+      await runBatched(chapterFrames, 6, false);
+      if (cancelled) return;
+
+      // Phase 3: everything else, in scroll (ascending) order, during idle time.
+      const remaining: number[] = [];
+      for (let i = immediateCount; i < count; i++) {
+        if (!loadedRef.current[i]) remaining.push(i);
+      }
+      await runBatched(remaining, 8, true);
+    })();
+
+    return () => {
+      cancelled = true;
+      // Release every resident bitmap (e.g. switching between mobile/desktop frame sets).
+      for (const bmp of framesRef.current) bmp?.close();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [manifest, frameSet]);
 
-  // Scroll + animation loop — single rAF, no setState in hot path
+  // Single RAF render loop
   useEffect(() => {
     const wrapper = wrapperRef.current;
     if (!wrapper) return;
 
     let lastChapter = -1;
     let lastTextChapter: number | null = null;
+    let lastFocus = focusRef.current;
+    let lastEvictFrame = -1;
+    const EVICT_STRIDE = 20; // re-run eviction every ~20 frames of movement, not every tick
 
     const tick = () => {
       const rect = wrapper.getBoundingClientRect();
@@ -345,8 +397,12 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
         const frameIdx = Math.round(interpolatedFrameRef.current);
 
         const focus = focusAt(rawProgress, segments, chaptersRef.current);
-        const focusChanged = Math.abs(focus - focusRef.current) > 0.001;
-        focusRef.current = focus;
+        const focusChanged = Math.abs(focus - lastFocus) > 0.001;
+        if (focusChanged) {
+          lastFocus = focus;
+          focusRef.current = focus;
+          updateDrawRect(focus);
+        }
 
         const textIdx = textChapterAt(rawProgress, segments);
         if (textIdx !== lastTextChapter) {
@@ -359,7 +415,11 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
           drawFrame(Math.max(0, Math.min(manifest.frameCount - 1, frameIdx)));
         }
 
-        // Sync to React state only when chapter changes
+        if (Math.abs(frameIdx - lastEvictFrame) >= EVICT_STRIDE) {
+          lastEvictFrame = frameIdx;
+          evictFarFrames(frameIdx, isMobileRef.current);
+        }
+
         if (activeIdx !== lastChapter) {
           lastChapter = activeIdx;
           setActiveChapter(activeIdx);
@@ -376,18 +436,19 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [segments, manifest, headerHeight]);
 
-  // Resize handler — stable, no state deps
+  // Resize handler -- sizes canvas, caches context, precomputes draw rect
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    let resizeTimer: ReturnType<typeof setTimeout>;
+
     const resizeCanvas = () => {
       const container = canvas.parentElement;
       if (!container) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
       const w = container.clientWidth;
       const h = container.clientHeight;
-      // Same breakpoint as the CSS layout (Tailwind md = 768px)
       const mobile = window.innerWidth < 768;
       isMobileRef.current = mobile;
       setIsMobile(mobile);
@@ -398,7 +459,18 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
       canvas.style.width = '100%';
       canvas.style.height = '100%';
 
+      // Cache the context (re-acquire after resize since canvas dimensions changed)
+      ctxRef.current = canvas.getContext('2d', { desynchronized: true });
+      if (ctxRef.current) {
+        ctxRef.current.imageSmoothingEnabled = true;
+        ctxRef.current.imageSmoothingQuality = 'medium';
+      }
+
+      canvasDimsRef.current = { w: canvas.width, h: canvas.height, dpr };
+
       focusRef.current = focusAt(progressRef.current, segments, chaptersRef.current);
+      updateDrawRect(focusRef.current);
+
       const targetFrame = scrollToFrame(progressRef.current, segments, manifest.frameCount);
       currentFrameRef.current = targetFrame;
       interpolatedFrameRef.current = targetFrame;
@@ -407,8 +479,17 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
     };
 
     resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
-    return () => window.removeEventListener('resize', resizeCanvas);
+
+    const debouncedResize = () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(resizeCanvas, 100);
+    };
+
+    window.addEventListener('resize', debouncedResize);
+    return () => {
+      window.removeEventListener('resize', debouncedResize);
+      clearTimeout(resizeTimer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [segments, manifest]);
 
