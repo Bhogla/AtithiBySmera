@@ -11,16 +11,20 @@ const SCRATCH = path.resolve('scratch');
 
 const ffprobe = 'ffprobe'; // system ffprobe; ffmpeg-static ships no ffprobe binary
 
-// 20fps (not 24) and quality 44/30 (below the 50-58/45-55 target) were required to get
-// anywhere near the ~22MB/~10MB size budgets without visible banding -- see the
-// extraction report for the full quality/size tradeoff measurements.
+// Resolution dropped 1600x900 -> 1280x720 (and mobile 720x900 -> 540x675): a CDP trace
+// of the scroll jank showed "Decode Image" alone eating ~9s of CPU/GPU time during a
+// ~5s scroll test -- decode cost scales with pixel count, not file size/quality, so
+// this is the fix that actually reduces per-frame decode time (not a download-size
+// optimization). Quality kept at the requested ~55/~40 rather than chased down further
+// to hit the ~25KB/~10MB byte targets exactly, since lower quality doesn't help decode
+// time and risks banding -- see the extraction report for the measured tradeoff.
 const FPS = 20;
-const DESKTOP = { width: 1600, height: 900 };
-const MOBILE = { width: 720, height: 900 };
+const DESKTOP = { width: 1280, height: 720 };
+const MOBILE = { width: 540, height: 675 };
 const MOBILE_CROP = { x: 528, width: 864, sourceWidth: 1920 };
 const STILL_QUALITY = 82;
-const DESKTOP_QUALITY = 44;
-const MOBILE_QUALITY = 30;
+const DESKTOP_QUALITY = 55;
+const MOBILE_QUALITY = 40;
 const WEBP_EFFORT = 5;
 
 // Chapter times picked by reviewing a 0.5s-interval contact sheet (scratch/contact-sheet.jpg)
