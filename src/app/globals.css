@@ -137,10 +137,6 @@
   background: var(--color-sand);
 }
 
-/* Hide scrollbars on mega-menu-style horizontal scrollers but allow wheel/touch */
-.scroll-x-hidden-bar::-webkit-scrollbar { display: none; }
-.scroll-x-hidden-bar { scrollbar-width: none; }
-
 /* Hero: mobile text panel swaps chapters with a short fade-up */
 @keyframes hero-panel-in {
   from { opacity: 0; transform: translateY(6px); }
@@ -175,3 +171,54 @@
 /* Hero progress dots (lg+ only): a soft dark halo keeps an ivory dot visible
    against any frame, bright sky or dark lobby alike. */
 .hero-dot { box-shadow: 0 0 0 1px rgba(62, 16, 15, 0.45); }
+
+/* ─── Category carousel ──────────────────────────────────────────────── */
+
+.carousel-dot-grid {
+  background-image: radial-gradient(rgba(248,243,234,0.2) 1.5px, transparent 1.5px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to bottom, black, transparent);
+  mask-image: linear-gradient(to bottom, black, transparent);
+}
+
+.carousel-arrow {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: var(--color-gold-300);
+  color: var(--color-maroon-900);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.carousel-arrow::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+}
+.carousel-arrow:focus-visible {
+  outline: 2px solid var(--color-ivory);
+  outline-offset: 3px;
+}
+
+@media (min-width: 1024px) {
+  .carousel-groups { grid-template-columns: repeat(var(--carousel-cols, 4), minmax(0, 1fr)); }
+
+  /* At lg+ the info panel is absolutely positioned over the stage with a
+     content-dependent height, so the dots pager anchors above its measured
+     bottom edge instead of the ground-line offset (which can't account for
+     panel height varying by category / viewport). */
+  .carousel-dots-anchor {
+    top: auto !important;
+    bottom: var(--carousel-dots-bottom, 48px) !important;
+  }
+}
+
+@keyframes carousel-panel-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.carousel-panel-fade { animation: carousel-panel-fade 150ms ease-out both; }
+@media (prefers-reduced-motion: reduce) { .carousel-panel-fade { animation: none; } }
