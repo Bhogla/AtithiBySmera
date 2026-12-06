@@ -1,0 +1,55 @@
+{
+  "fps": 24,
+  "frameCount": 493,
+  "desktop": {
+    "width": 1920,
+    "height": 1080
+  },
+  "mobile": {
+    "width": 720,
+    "height": 900,
+    "crop": {
+      "x": 528,
+      "width": 864,
+      "sourceWidth": 1920
+    }
+  },
+  "chapters": [
+    {
+      "id": "k1",
+      "label": "Hotel overview",
+      "time": 0,
+      "frame": 1
+    },
+    {
+      "id": "k2",
+      "label": "Entrance",
+      "time": 4.5,
+      "frame": 109
+    },
+    {
+      "id": "k3",
+      "label": "Lobby",
+      "time": 6.5,
+      "frame": 157
+    },
+    {
+      "id": "k4",
+      "label": "Corridor and door",
+      "time": 12.5,
+      "frame": 301
+    },
+    {
+      "id": "k5",
+      "label": "Premium room",
+      "time": 16.5,
+      "frame": 397
+    },
+    {
+      "id": "k6",
+      "label": "Bathroom",
+      "time": 20,
+      "frame": 481
+    }
+  ]
+}
