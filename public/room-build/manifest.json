@@ -1,9 +1,9 @@
 {
-  "fps": 24,
-  "frameCount": 493,
+  "fps": 20,
+  "frameCount": 411,
   "desktop": {
-    "width": 1920,
-    "height": 1080
+    "width": 1600,
+    "height": 900
   },
   "mobile": {
     "width": 720,
@@ -25,31 +25,31 @@
       "id": "k2",
       "label": "Entrance",
       "time": 4.5,
-      "frame": 109
+      "frame": 91
     },
     {
       "id": "k3",
       "label": "Lobby",
       "time": 6.5,
-      "frame": 157
+      "frame": 131
     },
     {
       "id": "k4",
       "label": "Corridor and door",
       "time": 12.5,
-      "frame": 301
+      "frame": 251
     },
     {
       "id": "k5",
       "label": "Premium room",
       "time": 16.5,
-      "frame": 397
+      "frame": 331
     },
     {
       "id": "k6",
       "label": "Bathroom",
       "time": 20,
-      "frame": 481
+      "frame": 401
     }
   ]
 }

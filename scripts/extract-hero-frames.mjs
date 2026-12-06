@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execSync } from 'node:child_process';
-import { mkdir, readdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import ffmpegPath from 'ffmpeg-static';
@@ -11,14 +11,17 @@ const SCRATCH = path.resolve('scratch');
 
 const ffprobe = 'ffprobe'; // system ffprobe; ffmpeg-static ships no ffprobe binary
 
-const FPS = 24;
-const DESKTOP = { width: 1920, height: 1080 };
+// 20fps (not 24) and quality 44/30 (below the 50-58/45-55 target) were required to get
+// anywhere near the ~22MB/~10MB size budgets without visible banding -- see the
+// extraction report for the full quality/size tradeoff measurements.
+const FPS = 20;
+const DESKTOP = { width: 1600, height: 900 };
 const MOBILE = { width: 720, height: 900 };
 const MOBILE_CROP = { x: 528, width: 864, sourceWidth: 1920 };
 const STILL_QUALITY = 82;
-const DESKTOP_QUALITY = 60;
-const MOBILE_QUALITY = 60;
-const WEBP_EFFORT = 4;
+const DESKTOP_QUALITY = 44;
+const MOBILE_QUALITY = 30;
+const WEBP_EFFORT = 5;
 
 // Chapter times picked by reviewing a 0.5s-interval contact sheet (scratch/contact-sheet.jpg)
 // against the brief's estimates -- see the extraction report for the full comparison.
@@ -52,8 +55,13 @@ async function run() {
   console.log('--- SOURCE ---');
   console.log(`  ${info.width}x${info.height} @ ${info.fps.toFixed(2)}fps, duration ${info.duration.toFixed(2)}s`);
 
+  // Wipe previous frame output first -- a changed frame count (fps/duration change) would
+  // otherwise leave stale higher-numbered frames from a prior run sitting next to the new set.
   const dirs = ['desktop', 'mobile', 'stills'].map((d) => path.join(OUT, d));
-  for (const d of dirs) await mkdir(d, { recursive: true });
+  for (const d of dirs) {
+    await rm(d, { recursive: true, force: true });
+    await mkdir(d, { recursive: true });
+  }
   await mkdir(SCRATCH, { recursive: true });
 
   // --- Step 1: Extract raw frames at full source resolution, directly from the source file ---
