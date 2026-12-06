@@ -197,6 +197,11 @@ function textChapterAt(progress: number, segments: Segment[], margin = 0.12) {
 }
 
 const MAX_DPR = 1.5;
+// Canvas backing-buffer width is capped here (not just DPR) -- on a 1920 CSS-px-wide hero
+// box at dpr 1.5 the old code rasterized a 2880px-wide canvas every tick; capping to
+// ~1280 physical px (letting CSS/the browser upscale) cut repaint cost measurably on
+// wide viewports, on top of the source-frame resolution drop.
+const CANVAS_MAX_WIDTH = 1280;
 
 // Decode window: how many frames ahead/behind the current position we keep decoded,
 // biased toward the direction the user is scrolling. Frames outside this window get
@@ -256,6 +261,7 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
   const targetFrameRef = useRef(0);
   const directionRef = useRef<1 | -1>(1);
   const lastTimeRef = useRef(0);
+  const speedRef = useRef(0); // frames advanced in the last tick; gates the crossfade blend
   const activeChapterRef = useRef(0);
   const progressRef = useRef(0);
   const isMobileRef = useRef(false);
@@ -380,7 +386,10 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
   };
 
   // Reconcile the resident/queued set against the current direction-biased window:
-  // enqueue anything newly in-window, evict/abort/drop anything that fell out of it.
+  // enqueue anything newly in-window, drop/abort anything queued or in-flight that fell
+  // out of it. Bitmaps that fell out of the window are queued for eviction rather than
+  // closed immediately -- processEvictions below drains that queue one frame per tick so
+  // a big window shift never closes a burst of bitmaps in a single animation frame.
   const reconcileWindow = (mobile: boolean) => {
     const [lo, hi] = windowFor(currentFrameRef.current, directionRef.current, mobile);
     const loSlack = lo - WINDOW_SLACK;
@@ -401,19 +410,55 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
 
     for (let i = 0; i < bitmapsRef.current.length; i++) {
       if (!bitmapsRef.current[i]) continue;
-      if (i < loSlack || i > hiSlack) {
-        bitmapsRef.current[i]?.close();
-        bitmapsRef.current[i] = null;
-        decodedRef.current[i] = false;
-      }
+      if (i < loSlack || i > hiSlack) queueEviction(i);
     }
   };
+
+  const MAX_EVICT_PER_TICK = 1;
+  const evictionQueueRef = useRef<number[]>([]);
+  const evictionSetRef = useRef<Set<number>>(new Set());
+
+  const queueEviction = (idx: number) => {
+    if (evictionSetRef.current.has(idx)) return;
+    evictionSetRef.current.add(idx);
+    evictionQueueRef.current.push(idx);
+  };
+
+  // Drains at most MAX_EVICT_PER_TICK bitmaps per animation frame, so a big window shift
+  // (direction change, fast flick, scrollToChapter jump) never closes many bitmaps at once.
+  const processEvictions = (mobile: boolean) => {
+    const [lo, hi] = windowFor(currentFrameRef.current, directionRef.current, mobile);
+    const loSlack = lo - WINDOW_SLACK;
+    const hiSlack = hi + WINDOW_SLACK;
+    let n = 0;
+    while (n < MAX_EVICT_PER_TICK && evictionQueueRef.current.length > 0) {
+      const idx = evictionQueueRef.current.shift()!;
+      evictionSetRef.current.delete(idx);
+      // Re-check: the window may have shifted back since this was queued.
+      if (idx < loSlack || idx > hiSlack) {
+        bitmapsRef.current[idx]?.close();
+        bitmapsRef.current[idx] = null;
+        decodedRef.current[idx] = false;
+      }
+      n++;
+    }
+  };
+
+  let lastSmoothingQuality: 'low' | 'medium' | null = null;
 
   const drawFrame = (posFloat: number) => {
     const ctx = ctxRef.current;
     if (!ctx) return;
     const { w, h } = canvasDimsRef.current;
     if (w <= 0 || h <= 0) return;
+
+    // Cheaper resampling while moving fast; only touch the context property when it
+    // actually needs to change.
+    const wantQuality = speedRef.current >= 1 ? 'low' : 'medium';
+    if (wantQuality !== lastSmoothingQuality) {
+      ctx.imageSmoothingQuality = wantQuality;
+      lastSmoothingQuality = wantQuality;
+    }
 
     const count = manifest.frameCount;
     const clamp = (i: number) => Math.max(0, Math.min(count - 1, i));
@@ -426,7 +471,10 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
       ctx.globalAlpha = 1;
       ctx.drawImage(img, dx, dy, dw, dh);
       statsRef.current.drawn++;
-      if (frac > 0.02) {
+      // Crossfade only while scrolling slowly (under ~1 frame/tick) -- at speed, a second
+      // full-size drawImage per tick roughly doubles raster cost for a blend nobody can
+      // see at that velocity anyway.
+      if (frac > 0.02 && speedRef.current < 1) {
         const next = clamp(base + 1);
         const imgNext = bitmapsRef.current[next];
         if (imgNext && next !== base) {
@@ -546,6 +594,7 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
     let lastFocus = focusRef.current;
     let lastWindowCenter = -9999;
     let lastWindowDir: 1 | -1 = 1;
+    let lastDrawnPos = -1;
 
     const tick = (time: number) => {
       const now = time / 1000;
@@ -573,6 +622,7 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
         const clampedStep = Math.max(-MAX_FRAMES_PER_TICK, Math.min(MAX_FRAMES_PER_TICK, rawStep));
         posRef.current = Math.max(0, Math.min(manifest.frameCount - 1, posRef.current + clampedStep));
         currentFrameRef.current = Math.round(posRef.current);
+        speedRef.current = Math.abs(clampedStep);
 
         const activeIdx = getActiveChapter(rawProgress, segments, chapters.length);
         activeChapterRef.current = activeIdx;
@@ -591,7 +641,9 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
           setTextChapter(textIdx);
         }
 
-        if (firstScreenReadyRef.current) {
+        const posChanged = Math.abs(posRef.current - lastDrawnPos) > 0.001;
+        if (firstScreenReadyRef.current && (posChanged || focusChanged)) {
+          lastDrawnPos = posRef.current;
           drawFrame(posRef.current);
         }
 
@@ -602,6 +654,7 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
           lastWindowDir = dir;
           reconcileWindow(isMobileRef.current);
         }
+        processEvictions(isMobileRef.current);
 
         if (perfDebugRef.current) {
           statsRef.current.queueLength = queueOrderRef.current.length;
@@ -637,9 +690,9 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
     const resizeCanvas = () => {
       const container = canvas.parentElement;
       if (!container) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
       const w = container.clientWidth;
       const h = container.clientHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR, CANVAS_MAX_WIDTH / w);
       const mobile = window.innerWidth < 768;
       isMobileRef.current = mobile;
       setIsMobile(mobile);
