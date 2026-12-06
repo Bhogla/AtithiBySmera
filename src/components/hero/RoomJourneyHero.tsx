@@ -5,15 +5,18 @@ import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/Button';
 import { Kicker } from '@/components/ui/Kicker';
 import { ConceptChip } from '@/components/ui/ConceptChip';
-import { useFrameSequence } from '@/lib/useFrameSequence';
+import { useFrameSequence, buildHeroSegments } from '@/lib/useFrameSequence';
 import { HERO_CHAPTERS, HERO_ARIA_LABEL, PROGRESS_DOTS } from '@/data/heroJourney';
 import { HeroPinDebugOverlay } from './HeroPins';
 import { HeroHeading, HeroScrim } from './HeroHeading';
 
 import manifestData from '../../../public/room-build/manifest.json';
 
-const WRAPPER_HEIGHT_DESKTOP = '600vh';
-const WRAPPER_HEIGHT_MOBILE = '480vh';
+// Tuned (not the brief's ballpark 900vh/650vh) so the worst-case tested viewport
+// (1440x700 desktop, 390x844 mobile) stays at or under ~10 frames per 100px of scroll --
+// see scratch/frame-density.mjs for the full per-viewport breakdown.
+const WRAPPER_HEIGHT_DESKTOP = '950vh';
+const WRAPPER_HEIGHT_MOBILE = '850vh';
 
 export function RoomJourneyHero() {
   const [reducedMotion, setReducedMotion] = useState<boolean | null>(null);
@@ -38,13 +41,26 @@ function ScrollHero() {
   const [debugCoords, setDebugCoords] = useState<string | null>(null);
   const [headerHeight, setHeaderHeight] = useState(80);
 
+  const [perfDebug, setPerfDebug] = useState(false);
+  const [perfStats, setPerfStats] = useState<typeof window.__heroStats>(undefined);
+
   useEffect(() => {
     setHeaderHeight(window.innerWidth < 768 ? 64 : 80);
-    try { setDebug(new URLSearchParams(window.location.search).get('debug') === 'pins'); } catch {}
+    try {
+      const d = new URLSearchParams(window.location.search).get('debug');
+      setDebug(d === 'pins');
+      setPerfDebug(d === 'perf');
+    } catch {}
   }, []);
 
+  useEffect(() => {
+    if (!perfDebug) return;
+    const id = setInterval(() => setPerfStats(window.__heroStats ? { ...window.__heroStats } : undefined), 300);
+    return () => clearInterval(id);
+  }, [perfDebug]);
+
   const chapters = useMemo(() => HERO_CHAPTERS.map(ch => ({ id: ch.id, holdShare: ch.holdShare, focusY: ch.focusY })), []);
-  const { activeChapter, progress, isMobile, coverTransform, textChapter } = useFrameSequence({
+  const { activeChapter, progress, isMobile, coverTransform, textChapter, canvasReady } = useFrameSequence({
     manifest: manifestData,
     chapters,
     wrapperRef,
@@ -64,7 +80,7 @@ function ScrollHero() {
     if (!wrapper) return;
     const viewH = window.innerHeight - headerHeight;
     const scrollRange = wrapper.offsetHeight - viewH;
-    const segments = buildSimpleProgress(chapters, manifestData);
+    const segments = buildHeroSegments(chapters, manifestData);
     let holdIdx = 0;
     for (const seg of segments) {
       if (seg.isHold) {
@@ -112,6 +128,9 @@ function ScrollHero() {
         style={{
           top: `var(--header-h)`,
           height: `calc(100svh - var(--header-h))`,
+          willChange: 'transform',
+          contain: 'layout paint size',
+          transform: 'translateZ(0)',
         }}
       >
         {/* Media area: full box on desktop; top 58% on phones */}
@@ -131,7 +150,11 @@ function ScrollHero() {
             ref={canvasRef}
             role="img"
             aria-label={HERO_ARIA_LABEL}
-            className="absolute inset-0 w-full h-full"
+            className={cn(
+              'absolute inset-0 w-full h-full transition-opacity duration-300',
+              canvasReady ? 'opacity-100' : 'opacity-0',
+            )}
+            style={{ willChange: 'transform', contain: 'layout paint size', transform: 'translateZ(0)' }}
           />
           {/* Concept chip */}
           <div className="absolute top-3 left-3 z-20 md:left-auto md:right-6 lg:right-10">
@@ -172,13 +195,22 @@ function ScrollHero() {
           </>
         )}
 
+        {/* Perf debug overlay (?debug=perf) */}
+        {perfDebug && perfStats && (
+          <div className="absolute top-12 left-3 z-50 bg-black/80 text-white px-2 py-1.5 text-[11px] leading-snug rounded font-mono">
+            drawn {perfStats.drawn} · fallback {perfStats.fallbackDraws} · missed {perfStats.missedFrames}
+            <br />
+            queue {perfStats.queueLength} · resident {perfStats.residentBitmaps} · fetched {perfStats.loadedFiles}
+          </div>
+        )}
+
         {/* Progress dots: desktop only */}
         <ProgressDots active={activeChapter} onSelect={scrollToChapter} />
 
         {/* Skip intro: desktop only, bottom-left */}
         <button
           onClick={skipToContent}
-          className="absolute bottom-6 left-6 z-20 hidden md:flex text-[11px] font-semibold text-[var(--color-ivory)] bg-[var(--color-walnut-700)]/60 backdrop-blur-sm px-3 py-1.5 rounded-full hover:bg-[var(--color-walnut-700)]/80 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)] items-center gap-1.5"
+          className="absolute bottom-6 left-6 z-20 hidden md:flex text-[11px] font-semibold text-[var(--color-ivory)] bg-[var(--color-walnut-700)]/75 px-3 py-1.5 rounded-full hover:bg-[var(--color-walnut-700)]/90 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)] items-center gap-1.5"
         >
           Skip intro <span aria-hidden>&#8595;</span>
         </button>
@@ -284,42 +316,6 @@ function ProgressDots({ active, onSelect }: { active: number; onSelect: (i: numb
       })}
     </nav>
   );
-}
-
-function buildSimpleProgress(chapters: { id: string; holdShare: number; focusY: number }[], manifest: typeof manifestData) {
-  const totalHold = chapters.reduce((s, c) => s + c.holdShare, 0);
-  const chapterFrames = manifest.chapters;
-  const segments: { scrollStart: number; scrollEnd: number; isHold: boolean }[] = [];
-  let scrollPos = 0;
-
-  for (let i = 0; i < chapterFrames.length; i++) {
-    const ch = chapters[i];
-    const mch = chapterFrames[i];
-    const nextMch = chapterFrames[i + 1];
-
-    segments.push({ scrollStart: scrollPos, scrollEnd: scrollPos + ch.holdShare, isHold: true });
-    scrollPos += ch.holdShare;
-
-    if (nextMch) {
-      const transFrameCount = nextMch.frame - mch.frame;
-      const totalTransFrames = chapterFrames.slice(0, -1).reduce((s, a, j) => {
-        const b = chapterFrames[j + 1];
-        return s + (b ? b.frame - a.frame : 0);
-      }, 0);
-      const transShare = totalTransFrames > 0
-        ? (1 - totalHold) * (transFrameCount / totalTransFrames)
-        : 0.01;
-      segments.push({ scrollStart: scrollPos, scrollEnd: scrollPos + transShare, isHold: false });
-      scrollPos += transShare;
-    }
-  }
-
-  const scale = 1 / scrollPos;
-  for (const seg of segments) {
-    seg.scrollStart *= scale;
-    seg.scrollEnd *= scale;
-  }
-  return segments;
 }
 
 export function HomeHeroStatic() {

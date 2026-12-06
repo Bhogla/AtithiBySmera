@@ -36,7 +36,7 @@ export const HERO_ARIA_LABEL =
  */
 const CHAPTER_META: Record<string, Omit<HeroChapter, 'id' | 'label' | 'time' | 'frame'>> = {
   k1: {
-    holdShare: 0.03,
+    holdShare: 0.02,
     focusY: 0.6,
     textPos: 'top-center',
     tone: 'dark',
@@ -47,7 +47,7 @@ const CHAPTER_META: Record<string, Omit<HeroChapter, 'id' | 'label' | 'time' | '
     showButtons: true,
   },
   k2: {
-    holdShare: 0.03,
+    holdShare: 0.02,
     focusY: 0.5,
     textPos: 'bottom-center',
     tone: 'dark',
@@ -56,7 +56,7 @@ const CHAPTER_META: Record<string, Omit<HeroChapter, 'id' | 'label' | 'time' | '
     line: 'We shape every detail to welcome and impress.',
   },
   k3: {
-    holdShare: 0.12,
+    holdShare: 0.09,
     focusY: 0.45,
     textPos: 'bottom-center',
     tone: 'light',
@@ -65,7 +65,7 @@ const CHAPTER_META: Record<string, Omit<HeroChapter, 'id' | 'label' | 'time' | '
     line: 'Furniture, lighting, linen, fixtures, and more. All from one source.',
   },
   k4: {
-    holdShare: 0.08,
+    holdShare: 0.05,
     focusY: 0.45,
     textPos: 'top-center',
     tone: 'dark',
@@ -74,7 +74,7 @@ const CHAPTER_META: Record<string, Omit<HeroChapter, 'id' | 'label' | 'time' | '
     line: 'A single point of responsibility from drawings to handover.',
   },
   k5: {
-    holdShare: 0.10,
+    holdShare: 0.08,
     focusY: 0.5,
     textPos: 'top-center',
     tone: 'dark',
@@ -83,7 +83,7 @@ const CHAPTER_META: Record<string, Omit<HeroChapter, 'id' | 'label' | 'time' | '
     line: 'Custom manufacturing to match your design, down to the last detail.',
   },
   k6: {
-    holdShare: 0.10,
+    holdShare: 0.06,
     focusY: 0.45,
     textPos: 'bottom-left',
     tone: 'light',

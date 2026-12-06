@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, useMemo } from 'react';
+import { lenisRef } from '@/lib/lenisSingleton';
 
 type Manifest = {
   fps: number;
@@ -58,9 +59,14 @@ export function computeCoverTransform(
   return { scale, offsetX, offsetY, drawWidth, drawHeight };
 }
 
-type Segment = { scrollStart: number; scrollEnd: number; frameStart: number; frameEnd: number; isHold: boolean };
+export type Segment = { scrollStart: number; scrollEnd: number; frameStart: number; frameEnd: number; isHold: boolean };
 
-function buildPiecewiseCurve(chapters: Chapter[], manifest: Manifest): Segment[] {
+/**
+ * The single source of truth for how scroll progress [0,1] maps to chapter holds and
+ * frame transitions. Shared by useFrameSequence (frame rendering) and RoomJourneyHero
+ * (progress dots, Skip intro, scrollToChapter) so the two can never drift apart.
+ */
+export function buildHeroSegments(chapters: Chapter[], manifest: Manifest): Segment[] {
   const totalHold = chapters.reduce((s, c) => s + c.holdShare, 0);
   const chapterFrames = manifest.chapters;
   const segments: Segment[] = [];
@@ -113,13 +119,28 @@ function buildPiecewiseCurve(chapters: Chapter[], manifest: Manifest): Segment[]
   return segments;
 }
 
-function scrollToFrame(progress: number, segments: Segment[], frameCount: number) {
+function smoothstep(x: number) {
+  return x * x * (3 - 2 * x);
+}
+
+/** Ease the first/last 12% of a transition's local progress [0,1]; linear (constant speed) in the middle. */
+const EASE_EDGE = 0.12;
+function easeTransitionLocal(t: number, edge = EASE_EDGE) {
+  if (t <= 0 || t >= 1) return Math.max(0, Math.min(1, t));
+  if (t < edge) return edge * smoothstep(t / edge);
+  if (t > 1 - edge) return 1 - edge * smoothstep((1 - t) / edge);
+  return t;
+}
+
+/** Returns a fractional frame position (not rounded) so callers can blend between neighbours. */
+function scrollToFramePos(progress: number, segments: Segment[], frameCount: number) {
   const p = Math.max(0, Math.min(1, progress));
   for (const seg of segments) {
     if (p >= seg.scrollStart && p <= seg.scrollEnd) {
       if (seg.isHold) return seg.frameStart;
-      const t = (p - seg.scrollStart) / (seg.scrollEnd - seg.scrollStart || 1);
-      return Math.round(seg.frameStart + t * (seg.frameEnd - seg.frameStart));
+      const span = seg.scrollEnd - seg.scrollStart || 1;
+      const t = easeTransitionLocal((p - seg.scrollStart) / span);
+      return seg.frameStart + t * (seg.frameEnd - seg.frameStart);
     }
   }
   return frameCount - 1;
@@ -152,7 +173,7 @@ function focusAt(progress: number, segments: Segment[], chapters: Chapter[]) {
       if (seg.isHold) return from;
       const to = chapters[holdIdx + 1]?.focusY ?? from;
       const t = (p - seg.scrollStart) / (seg.scrollEnd - seg.scrollStart || 1);
-      const e = t * t * (3 - 2 * t);
+      const e = smoothstep(t);
       return from + (to - from) * e;
     }
   }
@@ -177,12 +198,33 @@ function textChapterAt(progress: number, segments: Segment[], margin = 0.12) {
 
 const MAX_DPR = 1.5;
 
-// How many decoded bitmaps to keep resident around the current frame before evicting
-// the rest (closed + nulled). Desktop frames are ~8MB decoded (1920x1080 RGBA), mobile
-// frames ~2.6MB (720x900 RGBA) -- holding all ~490 decoded bitmaps at once would be
-// several GB, so we only ever keep a window around playback position.
-const CACHE_WINDOW_DESKTOP = 140;
-const CACHE_WINDOW_MOBILE = 80;
+// Decode window: how many frames ahead/behind the current position we keep decoded,
+// biased toward the direction the user is scrolling. Frames outside this window get
+// evicted (bitmap closed) and dropped from the decode queue if still pending.
+const WINDOW_DESKTOP = { ahead: 48, behind: 16 };
+const WINDOW_MOBILE = { ahead: 30, behind: 10 };
+const WINDOW_SLACK = 10; // don't evict/re-decode on every single-frame wobble at the window edge
+
+const MAX_DECODE_CONCURRENT = 4;
+const MAX_WARM_CONCURRENT = 5;
+const FIRST_SCREEN_FRAMES = 24; // decoded before the canvas is allowed its first paint
+const MAX_FRAMES_PER_TICK = 6; // a huge wheel flick glides across a few repaints, never teleports
+const POS_TIME_CONSTANT = 0.08; // seconds; pos += (target-pos) * (1 - exp(-dt/this))
+
+type HeroStats = {
+  drawn: number;
+  fallbackDraws: number;
+  missedFrames: number;
+  queueLength: number;
+  residentBitmaps: number;
+  loadedFiles: number;
+};
+
+declare global {
+  interface Window {
+    __heroStats?: HeroStats;
+  }
+}
 
 export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, headerHeight = 80 }: FrameSequenceOptions) {
   const [activeChapter, setActiveChapter] = useState(0);
@@ -190,32 +232,47 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
   const [isMobile, setIsMobile] = useState(false);
   const [frameSet, setFrameSet] = useState<'desktop' | 'mobile' | null>(null);
   const [textChapter, setTextChapter] = useState(0);
+  const [canvasReady, setCanvasReady] = useState(false);
   const [coverTransform, setCoverTransform] = useState<CoverTransform>({
     scale: 1, offsetX: 0, offsetY: 0, drawWidth: 0, drawHeight: 0,
   });
 
-  const framesRef = useRef<(ImageBitmap | null)[]>([]);
-  const loadedRef = useRef<boolean[]>([]);
-  // In-flight decode promises, keyed by frame index, so we never double-decode the same frame.
-  const pendingRef = useRef<Map<number, Promise<void>>>(new Map());
+  // --- Bitmap residency + decode queue ---
+  const bitmapsRef = useRef<(ImageBitmap | null)[]>([]);
+  const fetchedRef = useRef<boolean[]>([]); // HTTP-cache warmed (not necessarily decoded)
+  const decodedRef = useRef<boolean[]>([]); // bitmap currently resident
+  const queuedSetRef = useRef<Set<number>>(new Set());
+  const queueOrderRef = useRef<number[]>([]);
+  const decodingCountRef = useRef(0);
+  const abortersRef = useRef<Map<number, AbortController>>(new Map());
+  const decodeTargetSizeRef = useRef({ w: 0, h: 0 });
+  const firstScreenReadyRef = useRef(false);
+  const statsRef = useRef<HeroStats>({ drawn: 0, fallbackDraws: 0, missedFrames: 0, queueLength: 0, residentBitmaps: 0, loadedFiles: 0 });
+  const perfDebugRef = useRef(false);
+
   const rafRef = useRef<number>(0);
-  const currentFrameRef = useRef(0);
-  const interpolatedFrameRef = useRef(0);
+  const currentFrameRef = useRef(0); // integer floor of posRef, used for priority/window math
+  const posRef = useRef(0); // fractional eased frame position actually drawn
+  const targetFrameRef = useRef(0);
+  const directionRef = useRef<1 | -1>(1);
+  const lastTimeRef = useRef(0);
   const activeChapterRef = useRef(0);
   const progressRef = useRef(0);
   const isMobileRef = useRef(false);
   const focusRef = useRef(chapters[0]?.focusY ?? 0.5);
   const coverRef = useRef<CoverTransform>({ scale: 1, offsetX: 0, offsetY: 0, drawWidth: 0, drawHeight: 0 });
-  // Cached canvas context -- obtained once on resize, never in the hot path
   const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
-  // Cached canvas physical dimensions
   const canvasDimsRef = useRef({ w: 0, h: 0, dpr: 1 });
-  // Precomputed draw rectangle (updated on resize and when focusY changes)
   const drawRectRef = useRef({ dx: 0, dy: 0, dw: 0, dh: 0 });
+  const wrapperOffsetTopRef = useRef(0);
 
-  const segments = useMemo(() => buildPiecewiseCurve(chapters, manifest), [chapters, manifest]);
+  const segments = useMemo(() => buildHeroSegments(chapters, manifest), [chapters, manifest]);
   const chaptersRef = useRef(chapters);
   chaptersRef.current = chapters;
+
+  useEffect(() => {
+    try { perfDebugRef.current = new URLSearchParams(window.location.search).get('debug') === 'perf'; } catch {}
+  }, []);
 
   const getFramePath = (index: number, mobile: boolean) => {
     const num = String(index + 1).padStart(4, '0');
@@ -240,133 +297,246 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
     coverRef.current = transform;
   };
 
-  const drawFrame = (frameIdx: number) => {
+  // --- Decode queue: fetch + createImageBitmap, bounded concurrency, distance-ordered ---
+
+  const windowFor = (center: number, dir: 1 | -1, mobile: boolean) => {
+    const w = mobile ? WINDOW_MOBILE : WINDOW_DESKTOP;
+    return dir >= 0
+      ? [center - w.behind, center + w.ahead]
+      : [center - w.ahead, center + w.behind];
+  };
+
+  const priorityDistance = (idx: number) => {
+    const cur = currentFrameRef.current;
+    const dir = directionRef.current;
+    const delta = idx - cur;
+    const alongDirection = dir >= 0 ? delta : -delta;
+    return alongDirection >= 0 ? alongDirection : Math.abs(delta) + 1000;
+  };
+
+  const dropFromQueue = (idx: number) => {
+    queuedSetRef.current.delete(idx);
+    const i = queueOrderRef.current.indexOf(idx);
+    if (i !== -1) queueOrderRef.current.splice(i, 1);
+  };
+
+  const startDecode = (idx: number, mobile: boolean) => {
+    decodingCountRef.current++;
+    const controller = new AbortController();
+    abortersRef.current.set(idx, controller);
+    const { w, h } = decodeTargetSizeRef.current;
+
+    fetch(getFramePath(idx, mobile), { signal: controller.signal })
+      .then((res) => res.blob())
+      .then((blob) => {
+        fetchedRef.current[idx] = true;
+        const opts: ImageBitmapOptions =
+          w > 0 && h > 0 ? { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' } : {};
+        return createImageBitmap(blob, opts);
+      })
+      .then((bitmap) => {
+        bitmapsRef.current[idx]?.close();
+        bitmapsRef.current[idx] = bitmap;
+        decodedRef.current[idx] = true;
+        if (!firstScreenReadyRef.current) checkFirstScreenReady();
+        if (idx === Math.floor(posRef.current)) drawFrame(posRef.current);
+      })
+      .catch(() => {})
+      .finally(() => {
+        abortersRef.current.delete(idx);
+        decodingCountRef.current--;
+        processQueue(isMobileRef.current);
+      });
+  };
+
+  const processQueue = (mobile: boolean) => {
+    while (decodingCountRef.current < MAX_DECODE_CONCURRENT && queueOrderRef.current.length > 0) {
+      queueOrderRef.current.sort((a, b) => priorityDistance(a) - priorityDistance(b));
+      const idx = queueOrderRef.current.shift()!;
+      queuedSetRef.current.delete(idx);
+      startDecode(idx, mobile);
+    }
+  };
+
+  // Never fetch/decode synchronously from the draw loop: this only does O(1) bookkeeping,
+  // actual network/decode work is kicked off a tick later.
+  const enqueueDecode = (idx: number, mobile: boolean) => {
+    if (idx < 0 || idx >= manifest.frameCount) return;
+    if (decodedRef.current[idx] || queuedSetRef.current.has(idx) || abortersRef.current.has(idx)) return;
+    queuedSetRef.current.add(idx);
+    queueOrderRef.current.push(idx);
+    queueMicrotask(() => processQueue(mobile));
+  };
+
+  const checkFirstScreenReady = () => {
+    let count = 0;
+    for (let i = 0; i < Math.min(FIRST_SCREEN_FRAMES, manifest.frameCount); i++) {
+      if (decodedRef.current[i]) count++;
+    }
+    if (count >= Math.min(FIRST_SCREEN_FRAMES, manifest.frameCount)) {
+      firstScreenReadyRef.current = true;
+      setCanvasReady(true);
+    }
+  };
+
+  // Reconcile the resident/queued set against the current direction-biased window:
+  // enqueue anything newly in-window, evict/abort/drop anything that fell out of it.
+  const reconcileWindow = (mobile: boolean) => {
+    const [lo, hi] = windowFor(currentFrameRef.current, directionRef.current, mobile);
+    const loSlack = lo - WINDOW_SLACK;
+    const hiSlack = hi + WINDOW_SLACK;
+
+    for (let i = Math.max(0, lo); i <= Math.min(manifest.frameCount - 1, hi); i++) {
+      enqueueDecode(i, mobile);
+    }
+
+    for (let i = queueOrderRef.current.length - 1; i >= 0; i--) {
+      const idx = queueOrderRef.current[i];
+      if (idx < loSlack || idx > hiSlack) dropFromQueue(idx);
+    }
+
+    abortersRef.current.forEach((controller, idx) => {
+      if (idx < loSlack || idx > hiSlack) controller.abort();
+    });
+
+    for (let i = 0; i < bitmapsRef.current.length; i++) {
+      if (!bitmapsRef.current[i]) continue;
+      if (i < loSlack || i > hiSlack) {
+        bitmapsRef.current[i]?.close();
+        bitmapsRef.current[i] = null;
+        decodedRef.current[i] = false;
+      }
+    }
+  };
+
+  const drawFrame = (posFloat: number) => {
     const ctx = ctxRef.current;
     if (!ctx) return;
     const { w, h } = canvasDimsRef.current;
     if (w <= 0 || h <= 0) return;
 
-    let drawImg = framesRef.current[frameIdx];
-    if (!drawImg) {
-      // Not resident in memory right now -- kick off a decode for it and fall back to the
-      // nearest bitmap we do have, so the canvas is never blank while scrubbing fast.
-      decodeFrame(frameIdx, isMobileRef.current);
-      let nearest = -1;
-      for (let d = 1; d < manifest.frameCount; d++) {
-        if (frameIdx - d >= 0 && framesRef.current[frameIdx - d]) { nearest = frameIdx - d; break; }
-        if (frameIdx + d < manifest.frameCount && framesRef.current[frameIdx + d]) { nearest = frameIdx + d; break; }
-      }
-      if (nearest === -1) return;
-      drawImg = framesRef.current[nearest];
-      if (!drawImg) return;
-    }
-
+    const count = manifest.frameCount;
+    const clamp = (i: number) => Math.max(0, Math.min(count - 1, i));
+    const base = clamp(Math.floor(posFloat));
+    const frac = posFloat - Math.floor(posFloat);
     const { dx, dy, dw, dh } = drawRectRef.current;
-    ctx.drawImage(drawImg, dx, dy, dw, dh);
-  };
 
-  // Decode a single frame (fetch -> createImageBitmap) and store it, resolving once resident.
-  // Safe to call repeatedly: in-flight decodes for the same frame are shared.
-  const decodeFrame = (idx: number, mobile: boolean): Promise<void> => {
-    if (loadedRef.current[idx]) return Promise.resolve();
-    const pending = pendingRef.current.get(idx);
-    if (pending) return pending;
-
-    const p = fetch(getFramePath(idx, mobile))
-      .then((res) => res.blob())
-      .then((blob) => createImageBitmap(blob))
-      .then((bitmap) => {
-        framesRef.current[idx] = bitmap;
-        loadedRef.current[idx] = true;
-        if (idx === currentFrameRef.current) drawFrame(idx);
-      })
-      .catch(() => {})
-      .finally(() => {
-        pendingRef.current.delete(idx);
-      });
-
-    pendingRef.current.set(idx, p);
-    return p;
-  };
-
-  // Close and release bitmaps far from the current frame so we never hold more than a
-  // bounded window of decoded images in memory at once.
-  const evictFarFrames = (centerIdx: number, mobile: boolean) => {
-    const half = (mobile ? CACHE_WINDOW_MOBILE : CACHE_WINDOW_DESKTOP) / 2;
-    const frames = framesRef.current;
-    for (let i = 0; i < frames.length; i++) {
-      if (!frames[i]) continue;
-      if (Math.abs(i - centerIdx) > half) {
-        frames[i]?.close();
-        frames[i] = null;
-        loadedRef.current[i] = false;
+    let img = bitmapsRef.current[base];
+    if (img) {
+      ctx.globalAlpha = 1;
+      ctx.drawImage(img, dx, dy, dw, dh);
+      statsRef.current.drawn++;
+      if (frac > 0.02) {
+        const next = clamp(base + 1);
+        const imgNext = bitmapsRef.current[next];
+        if (imgNext && next !== base) {
+          ctx.globalAlpha = frac;
+          ctx.drawImage(imgNext, dx, dy, dw, dh);
+          ctx.globalAlpha = 1;
+        }
       }
+      return;
     }
+
+    // Exact frame not resident -- only fall back within 3 frames; otherwise keep whatever
+    // is already on the canvas (never jump to a far-away frame).
+    let nearest = -1;
+    for (let d = 1; d <= 3; d++) {
+      if (base - d >= 0 && bitmapsRef.current[base - d]) { nearest = base - d; break; }
+      if (base + d < count && bitmapsRef.current[base + d]) { nearest = base + d; break; }
+    }
+    if (nearest !== -1) {
+      ctx.globalAlpha = 1;
+      ctx.drawImage(bitmapsRef.current[nearest]!, dx, dy, dw, dh);
+      statsRef.current.drawn++;
+      statsRef.current.fallbackDraws++;
+    } else {
+      statsRef.current.missedFrames++;
+    }
+    enqueueDecode(base, isMobileRef.current);
   };
 
-  // Load frames with createImageBitmap: poster is already on screen, so here we load the
-  // first 15% of frames immediately, then chapter keyframes, then the rest progressively
-  // in scroll order during idle time. evictFarFrames (run from the RAF loop) keeps the
-  // resident set bounded regardless of how much we've fetched.
+  // --- HTTP cache warmer: background, low concurrency, fetch-only (no decode), so the
+  // compressed files are already in the browser cache by the time the decode queue wants
+  // them. Runs independently of the decode queue and keeps re-prioritising toward the
+  // current position + direction while the user reads the first chapter and beyond. ---
   useEffect(() => {
     if (!frameSet) return;
     const mobile = frameSet === 'mobile';
     let cancelled = false;
-    const count = manifest.frameCount;
-    framesRef.current = new Array(count).fill(null);
-    loadedRef.current = new Array(count).fill(false);
-    pendingRef.current.clear();
+    let active = 0;
 
-    const load = (idx: number) => cancelled ? Promise.resolve() : decodeFrame(idx, mobile);
-
-    const runBatched = async (indices: number[], batchSize: number, idleBetween: boolean) => {
-      let i = 0;
-      const step = async () => {
-        if (cancelled) return;
-        const batch = indices.slice(i, i + batchSize);
-        i += batchSize;
-        await Promise.all(batch.map(load));
-        if (cancelled || i >= indices.length) return;
-        if (idleBetween && 'requestIdleCallback' in window) {
-          (window as any).requestIdleCallback(step, { timeout: 200 });
-        } else if (idleBetween) {
-          setTimeout(step, 16);
-        } else {
-          await step();
-        }
-      };
-      await step();
+    const remaining = () => {
+      const chapterFrames = new Set(manifest.chapters.map((c) => c.frame - 1));
+      const list: number[] = [];
+      for (let i = 0; i < manifest.frameCount; i++) {
+        if (!fetchedRef.current[i]) list.push(i);
+      }
+      // Chapter keyframes first (within the unfetched set), then by distance from current.
+      list.sort((a, b) => {
+        const aKey = chapterFrames.has(a) ? 0 : 1;
+        const bKey = chapterFrames.has(b) ? 0 : 1;
+        if (aKey !== bKey) return aKey - bKey;
+        return Math.abs(a - currentFrameRef.current) - Math.abs(b - currentFrameRef.current);
+      });
+      return list;
     };
 
-    (async () => {
-      // Phase 1: first 15% of frames, immediately.
-      const immediateCount = Math.max(1, Math.round(count * 0.15));
-      const phase1 = Array.from({ length: immediateCount }, (_, i) => i);
-      await runBatched(phase1, 12, false);
-      if (cancelled) return;
+    const warmOne = async (idx: number) => {
+      active++;
+      try {
+        await fetch(getFramePath(idx, mobile)).then((r) => r.blob());
+        fetchedRef.current[idx] = true;
+        statsRef.current.loadedFiles++;
+      } catch {}
+      active--;
+    };
 
-      // Phase 2: chapter keyframes (so jumping via progress dots is instant).
-      const chapterFrames = manifest.chapters.map((c) => c.frame - 1).filter((f) => f >= immediateCount);
-      await runBatched(chapterFrames, 6, false);
+    const tick = async () => {
       if (cancelled) return;
-
-      // Phase 3: everything else, in scroll (ascending) order, during idle time.
-      const remaining: number[] = [];
-      for (let i = immediateCount; i < count; i++) {
-        if (!loadedRef.current[i]) remaining.push(i);
+      const todo = remaining();
+      if (todo.length === 0) return;
+      const batch = todo.slice(0, Math.max(0, MAX_WARM_CONCURRENT - active));
+      await Promise.all(batch.map(warmOne));
+      if (cancelled) return;
+      if ('requestIdleCallback' in window) {
+        (window as any).requestIdleCallback(tick, { timeout: 300 });
+      } else {
+        setTimeout(tick, 50);
       }
-      await runBatched(remaining, 8, true);
-    })();
+    };
+
+    fetchedRef.current = new Array(manifest.frameCount).fill(false);
+    tick();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [manifest, frameSet]);
+
+  // --- Bootstrap: decode the first screen's worth of frames immediately so the canvas
+  // can take over from the poster without a visible gap. ---
+  useEffect(() => {
+    if (!frameSet) return;
+    const mobile = frameSet === 'mobile';
+    bitmapsRef.current = new Array(manifest.frameCount).fill(null);
+    decodedRef.current = new Array(manifest.frameCount).fill(false);
+    queuedSetRef.current.clear();
+    queueOrderRef.current = [];
+    abortersRef.current.forEach((c) => c.abort());
+    abortersRef.current.clear();
+    firstScreenReadyRef.current = false;
+    setCanvasReady(false);
+
+    const first = Math.min(FIRST_SCREEN_FRAMES, manifest.frameCount);
+    for (let i = 0; i < first; i++) enqueueDecode(i, mobile);
 
     return () => {
-      cancelled = true;
-      // Release every resident bitmap (e.g. switching between mobile/desktop frame sets).
-      for (const bmp of framesRef.current) bmp?.close();
+      for (const bmp of bitmapsRef.current) bmp?.close();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [manifest, frameSet]);
 
-  // Single RAF render loop
+  // --- Single RAF render loop: reads Lenis's own scroll value (no getBoundingClientRect),
+  // time-based easing toward the target frame, fractional blending, direction-aware window. ---
   useEffect(() => {
     const wrapper = wrapperRef.current;
     if (!wrapper) return;
@@ -374,27 +544,38 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
     let lastChapter = -1;
     let lastTextChapter: number | null = null;
     let lastFocus = focusRef.current;
-    let lastEvictFrame = -1;
-    const EVICT_STRIDE = 20; // re-run eviction every ~20 frames of movement, not every tick
+    let lastWindowCenter = -9999;
+    let lastWindowDir: 1 | -1 = 1;
 
-    const tick = () => {
-      const rect = wrapper.getBoundingClientRect();
+    const tick = (time: number) => {
+      const now = time / 1000;
+      const dt = lastTimeRef.current ? Math.min(0.1, now - lastTimeRef.current) : 1 / 60;
+      lastTimeRef.current = now;
+
       const wrapperH = wrapper.offsetHeight;
       const viewH = window.innerHeight - headerHeight;
       const scrollRange = wrapperH - viewH;
 
       if (scrollRange > 0) {
-        const scrolled = -rect.top + headerHeight;
+        const lenis = lenisRef.current;
+        const scrollY = lenis ? lenis.scroll : window.scrollY;
+        const dir: 1 | -1 = lenis ? (lenis.direction >= 0 ? 1 : -1) : directionRef.current;
+        directionRef.current = dir;
+
+        const scrolled = scrollY - wrapperOffsetTopRef.current + headerHeight;
         const rawProgress = Math.max(0, Math.min(1, scrolled / scrollRange));
         progressRef.current = rawProgress;
 
-        const targetFrame = scrollToFrame(rawProgress, segments, manifest.frameCount);
+        const target = scrollToFramePos(rawProgress, segments, manifest.frameCount);
+        targetFrameRef.current = target;
+
+        const rawStep = (target - posRef.current) * (1 - Math.exp(-dt / POS_TIME_CONSTANT));
+        const clampedStep = Math.max(-MAX_FRAMES_PER_TICK, Math.min(MAX_FRAMES_PER_TICK, rawStep));
+        posRef.current = Math.max(0, Math.min(manifest.frameCount - 1, posRef.current + clampedStep));
+        currentFrameRef.current = Math.round(posRef.current);
+
         const activeIdx = getActiveChapter(rawProgress, segments, chapters.length);
         activeChapterRef.current = activeIdx;
-
-        const diff = targetFrame - interpolatedFrameRef.current;
-        interpolatedFrameRef.current += diff * 0.3;
-        const frameIdx = Math.round(interpolatedFrameRef.current);
 
         const focus = focusAt(rawProgress, segments, chaptersRef.current);
         const focusChanged = Math.abs(focus - lastFocus) > 0.001;
@@ -410,14 +591,22 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
           setTextChapter(textIdx);
         }
 
-        if (frameIdx !== currentFrameRef.current || focusChanged) {
-          currentFrameRef.current = frameIdx;
-          drawFrame(Math.max(0, Math.min(manifest.frameCount - 1, frameIdx)));
+        if (firstScreenReadyRef.current) {
+          drawFrame(posRef.current);
         }
 
-        if (Math.abs(frameIdx - lastEvictFrame) >= EVICT_STRIDE) {
-          lastEvictFrame = frameIdx;
-          evictFarFrames(frameIdx, isMobileRef.current);
+        const centerMoved = Math.abs(currentFrameRef.current - lastWindowCenter) >= 2;
+        const dirChanged = dir !== lastWindowDir;
+        if (centerMoved || dirChanged) {
+          lastWindowCenter = currentFrameRef.current;
+          lastWindowDir = dir;
+          reconcileWindow(isMobileRef.current);
+        }
+
+        if (perfDebugRef.current) {
+          statsRef.current.queueLength = queueOrderRef.current.length;
+          statsRef.current.residentBitmaps = bitmapsRef.current.filter(Boolean).length;
+          window.__heroStats = { ...statsRef.current };
         }
 
         if (activeIdx !== lastChapter) {
@@ -434,12 +623,14 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
     rafRef.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [segments, manifest, headerHeight]);
+  }, [segments, manifest, headerHeight, canvasReady]);
 
-  // Resize handler -- sizes canvas, caches context, precomputes draw rect
+  // --- Resize handler: sizes canvas, caches context + wrapper offset, precomputes decode
+  // target size (capped to source resolution, never upscaled) and draw rect. ---
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const wrapper = wrapperRef.current;
+    if (!canvas || !wrapper) return;
 
     let resizeTimer: ReturnType<typeof setTimeout>;
 
@@ -459,7 +650,6 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
       canvas.style.width = '100%';
       canvas.style.height = '100%';
 
-      // Cache the context (re-acquire after resize since canvas dimensions changed)
       ctxRef.current = canvas.getContext('2d', { desynchronized: true });
       if (ctxRef.current) {
         ctxRef.current.imageSmoothingEnabled = true;
@@ -468,13 +658,24 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
 
       canvasDimsRef.current = { w: canvas.width, h: canvas.height, dpr };
 
+      // Decode target size: source-aspect-preserving, capped so we never upscale past the
+      // source frame's own resolution.
+      const srcW = mobile ? manifest.mobile.width : manifest.desktop.width;
+      const srcH = mobile ? manifest.mobile.height : manifest.desktop.height;
+      const targetW = Math.max(1, Math.min(srcW, Math.round(canvas.width)));
+      const targetH = Math.round((targetW * srcH) / srcW);
+      decodeTargetSizeRef.current = { w: targetW, h: targetH };
+
+      const rect = wrapper.getBoundingClientRect();
+      wrapperOffsetTopRef.current = rect.top + window.scrollY;
+
       focusRef.current = focusAt(progressRef.current, segments, chaptersRef.current);
       updateDrawRect(focusRef.current);
 
-      const targetFrame = scrollToFrame(progressRef.current, segments, manifest.frameCount);
-      currentFrameRef.current = targetFrame;
-      interpolatedFrameRef.current = targetFrame;
-      drawFrame(Math.max(0, Math.min(manifest.frameCount - 1, targetFrame)));
+      const target = scrollToFramePos(progressRef.current, segments, manifest.frameCount);
+      posRef.current = target;
+      currentFrameRef.current = Math.round(target);
+      if (firstScreenReadyRef.current) drawFrame(target);
       setCoverTransform(coverRef.current);
     };
 
@@ -493,5 +694,5 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [segments, manifest]);
 
-  return { activeChapter, progress, isMobile, coverTransform, textChapter };
+  return { activeChapter, progress, isMobile, coverTransform, textChapter, canvasReady };
 }
