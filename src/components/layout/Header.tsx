@@ -26,7 +26,7 @@ export function Header() {
   const pathname = usePathname() || '/';
 
   return (
-    <header className="sticky top-0 z-50 bg-[var(--color-ivory)]/95 backdrop-blur border-b border-[var(--color-line)]">
+    <header className="sticky top-0 z-50 bg-[var(--color-ivory)] border-b border-[var(--color-line)]">
       <Container className="flex items-center justify-between h-[var(--header-h-mobile)] md:h-[var(--header-h)]">
         <Link href="/" aria-label={`${BRAND.name} home`} className="flex items-center shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)] focus-visible:outline-offset-2">
           <Image
@@ -127,7 +127,7 @@ function MegaMenu({ which, onClose }: { which: 'products' | 'hotels'; onClose: (
               role="menuitem"
             >
               <div className="relative shrink-0 w-[72px] h-[72px] overflow-hidden rounded-[8px] bg-[var(--color-sand)]">
-                <Image src={it.thumb} alt="" aria-hidden fill sizes="80px" className="object-cover" />
+                <Image src={it.thumb} alt="" aria-hidden fill sizes="80px" className="object-contain p-1" />
               </div>
               <div className="min-w-0">
                 {it.number && <Kicker className="!text-[11px] !tracking-[0.14em] text-[var(--color-gold-500)]">{it.number}</Kicker>}
