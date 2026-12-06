@@ -3,7 +3,7 @@ import { useState, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Phone, Menu, ChevronDown } from 'lucide-react';
+import { Phone, Menu, ChevronDown, ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { Kicker } from '@/components/ui/Kicker';
@@ -87,7 +87,20 @@ export function Header() {
           >
             <Phone size={18} aria-hidden /> {CONTACT.phone}
           </a>
-          <Button href="/quote" size="md" className="hidden sm:inline-flex">Get a quotation</Button>
+          <Button href="/quote" size="md" className="header-cta hidden sm:inline-flex">
+            Get a quotation
+            <span aria-hidden className="header-cta-chip">
+              <ArrowUpRight size={13} strokeWidth={2.5} />
+            </span>
+          </Button>
+          <a
+            href={CONTACT.phoneHref}
+            aria-label={`Call ${CONTACT.phone}`}
+            title={CONTACT.phone}
+            className="hidden lg:inline-flex items-center justify-center w-[44px] h-[44px] shrink-0 rounded-full bg-[var(--color-maroon-700)] text-[var(--color-ivory)] hover:bg-[var(--color-maroon-900)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)] focus-visible:outline-offset-2"
+          >
+            <Phone size={17} aria-hidden />
+          </a>
           <button
             aria-label="Open menu"
             onClick={() => setMobileOpen(true)}

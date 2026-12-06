@@ -154,3 +154,24 @@
   body.hero-active .floating-cta { opacity: 0; pointer-events: none; }
 }
 .floating-cta { transition: opacity 300ms ease; }
+
+/* Header "Get a quotation" pill's round arrow chip */
+.header-cta { position: relative; padding-right: 2.75rem; }
+.header-cta-chip {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: var(--color-ivory);
+  color: var(--color-maroon-700);
+}
+
+/* Hero progress dots (lg+ only): a soft dark halo keeps an ivory dot visible
+   against any frame, bright sky or dark lobby alike. */
+.hero-dot { box-shadow: 0 0 0 1px rgba(62, 16, 15, 0.45); }

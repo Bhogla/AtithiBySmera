@@ -300,15 +300,15 @@ function ProgressDots({ active, onSelect }: { active: number; onSelect: (i: numb
             className={cn(
               'group relative flex items-center justify-center cursor-pointer',
               'focus-visible:outline-2 focus-visible:outline-[var(--color-gold-500)] focus-visible:outline-offset-2',
-              'w-5 h-5',
+              'w-5 h-5 lg:w-6 lg:h-6',
             )}
           >
             <span
               className={cn(
                 'block rounded-full transition-all duration-300',
                 isActive
-                  ? 'w-2 h-2 bg-[var(--color-ivory)] shadow-[0_0_6px_rgba(248,243,234,0.6)]'
-                  : 'w-1.5 h-1.5 bg-[var(--color-ivory)]/40 group-hover:bg-[var(--color-ivory)]/70',
+                  ? 'w-2 h-2 bg-[var(--color-ivory)] shadow-[0_0_6px_rgba(248,243,234,0.6)] lg:hero-dot lg:bg-[var(--color-ivory)]'
+                  : 'w-1.5 h-1.5 bg-[var(--color-ivory)]/40 group-hover:bg-[var(--color-ivory)]/70 lg:hero-dot lg:w-2 lg:h-2 lg:bg-[var(--color-ivory)]/65',
               )}
             />
           </button>
