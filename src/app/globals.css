@@ -154,3 +154,134 @@
   body.hero-active .floating-cta { opacity: 0; pointer-events: none; }
 }
 .floating-cta { transition: opacity 300ms ease; }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Home hero "notched frame" header (lg+ only, home page only).
+   Header stays `position: sticky; top: 0` in BOTH states -- never fixed, never
+   resized -- so every other page, and the header below 1024px, is completely
+   untouched. Only its background/border and its three content cells' own
+   backgrounds change when [data-hero="in"]. The home hero wrapper pulls itself
+   up by --header-h (see .hero-wrapper below) so its sticky box can sit flush
+   with the true viewport top, underneath the header's reserved flow space.
+   ────────────────────────────────────────────────────────────────────────── */
+@theme {
+  --hero-frame-margin: 14px;   /* left/right/bottom inset of the frame + header tabs from the viewport edge (top is flush) */
+  --hero-frame-radius: 28px;   /* frame outer corner */
+  --hero-frame-pad: 10px;      /* frame padding around the media */
+  --hero-media-radius: 20px;   /* media box corner */
+  --hero-fillet: 24px;         /* concave fillet where a tab meets the media */
+}
+
+@media (min-width: 1024px) {
+  .header-root {
+    transition: background-color 250ms ease, border-color 250ms ease;
+  }
+  .header-row { transition: padding 250ms ease; }
+
+  .header-root[data-hero="in"] {
+    background: transparent;
+    border-color: transparent;
+  }
+  .header-root[data-hero="in"] .header-row {
+    max-width: none;
+    padding-inline: var(--hero-frame-margin);
+  }
+
+  /* Logo + right-cluster become ivory "tabs" hanging from the frame. */
+  .header-root[data-hero="in"] .header-cell-logo,
+  .header-root[data-hero="in"] .header-cell-right {
+    position: relative;
+    height: 100%;
+    background: var(--color-ivory);
+    padding-inline: 20px;
+    transition: background-color 250ms ease;
+  }
+  .header-root[data-hero="in"] .header-cell-logo {
+    border-top-left-radius: var(--hero-frame-radius);
+    margin-left: calc(-1 * var(--hero-frame-margin));
+  }
+  .header-root[data-hero="in"] .header-cell-right {
+    border-top-right-radius: var(--hero-frame-radius);
+    margin-right: calc(-1 * var(--hero-frame-margin));
+  }
+
+  /* Concave fillet: classic inverted-corner trick. A small box positioned flush
+     against the tab's square inner corner. The gradient is centred at the
+     fillet's FAR corner (away from the tab, out in the open gap) so ivory
+     stays solid where the fillet touches the tab -- continuing its straight
+     edges seamlessly -- and only opens into a transparent notch (revealing
+     the media) as you move away from the tab. Centring the circle at the
+     near/touching corner instead (the obvious-looking choice) makes that
+     corner transparent, leaving a disconnected floating ivory sliver -- see
+     the extraction report for why this isn't just the 20px convex radius
+     continuing into the fillet.
+     The tab's own inner corner is intentionally square (not separately
+     rounded): chaining a convex radius there as well leaves the two curves
+     visibly disconnected, since the convex arc starts curving away before
+     reaching the fillet's anchor point. */
+  .header-root[data-hero="in"] .header-cell-logo::after,
+  .header-root[data-hero="in"] .header-cell-right::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    width: var(--hero-fillet);
+    height: var(--hero-fillet);
+    pointer-events: none;
+  }
+  .header-root[data-hero="in"] .header-cell-logo::after {
+    left: 100%;
+    background: radial-gradient(circle at 100% 100%, transparent var(--hero-fillet), var(--color-ivory) var(--hero-fillet));
+  }
+  .header-root[data-hero="in"] .header-cell-right::after {
+    right: 100%;
+    background: radial-gradient(circle at 0 100%, transparent var(--hero-fillet), var(--color-ivory) var(--hero-fillet));
+  }
+
+  /* Nav floats as its own ivory pill, centred in the gap between the tabs. */
+  .header-root[data-hero="in"] .header-cell-nav {
+    background: rgba(248, 243, 234, 0.92);
+    border-radius: 9999px;
+    padding: 6px 14px;
+    gap: 0.125rem;
+    transition: background-color 250ms ease, padding 250ms ease;
+  }
+  /* Narrow lg viewports (1024-1180): tighten the pill and drop the phone text so
+     the three groups never collide. */
+  @media (min-width: 1024px) and (max-width: 1180px) {
+    .header-root[data-hero="in"] .header-cell-nav { padding: 6px 8px; gap: 0; }
+    .header-root[data-hero="in"] .header-cell-nav a,
+    .header-root[data-hero="in"] .header-cell-nav button { padding-inline: 8px; }
+  }
+
+  /* The CTA's round arrow chip and the separate round call button are notched-
+     frame flourishes only -- standard mode (other pages, or home scrolled past
+     the hero) keeps the original plain CTA button with no chip and no extra
+     icon button, so nothing here differs from the pre-existing header except
+     while the frame is actually showing. */
+  .header-root[data-hero="in"] .header-cta { position: relative; padding-right: 2.75rem; }
+  .header-root[data-hero="in"] .header-cta-chip,
+  .header-root[data-hero="in"] .header-icon-btn { display: inline-flex; }
+}
+
+/* "Get a quotation" pill's round arrow chip -- hidden unless the notched rule
+   above turns it on (see @media block). */
+.header-cta-chip {
+  display: none;
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: var(--color-ivory);
+  color: var(--color-maroon-700);
+}
+
+/* Home hero wrapper: at lg+ pulls up underneath the header's reserved flow
+   space so its sticky box can start flush with the true viewport top. */
+@media (min-width: 1024px) {
+  .hero-wrapper { margin-top: calc(-1 * var(--header-h)); }
+}
