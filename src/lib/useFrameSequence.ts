@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, useMemo } from 'react';
-import { lenisRef } from '@/lib/lenisSingleton';
+import { lenisRef, subscribeLenisTick } from '@/lib/lenisSingleton';
 
 type Manifest = {
   fps: number;
@@ -61,6 +61,10 @@ export function computeCoverTransform(
 
 export type Segment = { scrollStart: number; scrollEnd: number; frameStart: number; frameEnd: number; isHold: boolean };
 
+// During a chapter "hold" the film keeps creeping forward a few frames instead of freezing,
+// so there is never a dead scroll zone where the wheel moves but the picture doesn't.
+const HOLD_DRIFT_FRAMES_PER_SHARE = 330; // ~55% of the normal frames-per-scroll rate
+
 export function buildHeroSegments(chapters: Chapter[], manifest: Manifest): Segment[] {
   const totalHold = chapters.reduce((s, c) => s + c.holdShare, 0);
   const chapterFrames = manifest.chapters;
@@ -72,11 +76,15 @@ export function buildHeroSegments(chapters: Chapter[], manifest: Manifest): Segm
     const mch = chapterFrames[i];
     const nextMch = chapterFrames[i + 1];
 
+    const kf = mch.frame - 1;
+    const room = nextMch ? nextMch.frame - 1 - kf - 1 : manifest.frameCount - 1 - kf;
+    const drift = Math.max(0, Math.min(Math.round(ch.holdShare * HOLD_DRIFT_FRAMES_PER_SHARE), room));
+
     segments.push({
       scrollStart: scrollPos,
       scrollEnd: scrollPos + ch.holdShare,
-      frameStart: mch.frame - 1,
-      frameEnd: mch.frame - 1,
+      frameStart: kf,
+      frameEnd: kf + drift,
       isHold: true,
     });
     scrollPos += ch.holdShare;
@@ -95,7 +103,7 @@ export function buildHeroSegments(chapters: Chapter[], manifest: Manifest): Segm
       segments.push({
         scrollStart: scrollPos,
         scrollEnd: scrollPos + clampedShare,
-        frameStart: mch.frame - 1,
+        frameStart: kf + drift,
         frameEnd: nextMch.frame - 1,
         isHold: false,
       });
@@ -118,21 +126,14 @@ function smoothstep(x: number) {
   return x * x * (3 - 2 * x);
 }
 
-const EASE_EDGE = 0.12;
-function easeTransitionLocal(t: number, edge = EASE_EDGE) {
-  if (t <= 0 || t >= 1) return Math.max(0, Math.min(1, t));
-  if (t < edge) return edge * smoothstep(t / edge);
-  if (t > 1 - edge) return 1 - edge * smoothstep((1 - t) / edge);
-  return t;
-}
-
 function scrollToFramePos(progress: number, segments: Segment[], frameCount: number) {
   const p = Math.max(0, Math.min(1, progress));
   for (const seg of segments) {
     if (p >= seg.scrollStart && p <= seg.scrollEnd) {
-      if (seg.isHold) return seg.frameStart;
+      // Linear everywhere: Lenis already eases the scroll value, extra easing here made
+      // the picture slow to a crawl at every chapter edge ("needs another scroll").
       const span = seg.scrollEnd - seg.scrollStart || 1;
-      const t = easeTransitionLocal((p - seg.scrollStart) / span);
+      const t = (p - seg.scrollStart) / span;
       return seg.frameStart + t * (seg.frameEnd - seg.frameStart);
     }
   }
@@ -173,7 +174,7 @@ function focusAt(progress: number, segments: Segment[], chapters: Chapter[]) {
   return chapters[chapters.length - 1]?.focusY ?? 0.5;
 }
 
-function textChapterAt(progress: number, segments: Segment[], margin = 0.12) {
+function textChapterAt(progress: number, segments: Segment[], margin = 0.25) {
   const p = Math.max(0, Math.min(1, progress));
   let holdIdx = -1;
   for (let i = 0; i < segments.length; i++) {
@@ -198,8 +199,8 @@ const WINDOW_MOBILE = { ahead: 35, behind: 15 };
 const WINDOW_SLACK = 10;
 
 const MAX_DECODE_CONCURRENT = 6;
-const MAX_WARM_CONCURRENT = 6;
-const FIRST_SCREEN_FRAMES = 12;
+const MAX_WARM_CONCURRENT = 3;
+const FIRST_SCREEN_FRAMES = 6;
 const CROSSFADE_THRESHOLD = 0.02;
 
 type HeroStats = {
@@ -465,7 +466,7 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
     }
 
     let nearest = -1;
-    for (let d = 1; d <= 5; d++) {
+    for (let d = 1; d <= 30; d++) {
       if (base - d >= 0 && bitmapsRef.current[base - d]) { nearest = base - d; break; }
       if (base + d < count && bitmapsRef.current[base + d]) { nearest = base + d; break; }
     }
@@ -479,7 +480,7 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
     enqueueDecode(base, isMobileRef.current);
   };
 
-  // --- HTTP cache warmer ---
+  // --- HTTP cache warmer: defer start and limit bandwidth usage ---
   useEffect(() => {
     if (!frameSet) return;
     const mobile = frameSet === 'mobile';
@@ -519,15 +520,16 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
       await Promise.all(batch.map(warmOne));
       if (cancelled) return;
       if ('requestIdleCallback' in window) {
-        (window as any).requestIdleCallback(tick, { timeout: 300 });
+        (window as any).requestIdleCallback(tick, { timeout: 500 });
       } else {
-        setTimeout(tick, 50);
+        setTimeout(tick, 200);
       }
     };
 
     fetchedRef.current = new Array(manifest.frameCount).fill(false);
-    tick();
-    return () => { cancelled = true; };
+    // Delay warm start so it doesn't compete with initial page load
+    const delay = setTimeout(tick, 2000);
+    return () => { cancelled = true; clearTimeout(delay); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [manifest, frameSet]);
 
@@ -643,11 +645,17 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
         }
       }
 
-      rafRef.current = requestAnimationFrame(tick);
     };
 
-    rafRef.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafRef.current);
+    // Driven by LenisProvider's rAF (after lenis.raf) so we never read a stale scroll value.
+    const unsubscribe = subscribeLenisTick(tick);
+    // Safety net: if Lenis isn't running (reduced motion / failed init) drive from our own rAF.
+    const fallback = () => {
+      if (!lenisRef.current) tick();
+      rafRef.current = requestAnimationFrame(fallback);
+    };
+    rafRef.current = requestAnimationFrame(fallback);
+    return () => { unsubscribe(); cancelAnimationFrame(rafRef.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [segments, manifest, headerHeight, canvasReady]);
 

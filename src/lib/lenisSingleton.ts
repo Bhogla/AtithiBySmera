@@ -7,3 +7,18 @@ import type Lenis from 'lenis';
  * without threading the instance through props/context.
  */
 export const lenisRef: { current: Lenis | null } = { current: null };
+
+/**
+ * Per-frame subscribers. LenisProvider runs them in the SAME requestAnimationFrame,
+ * right AFTER lenis.raf(), so subscribers always read this frame's scroll value.
+ * (Two separate rAF loops made the hero read last frame's scroll -> uneven frame steps.)
+ */
+type Tick = (time: number) => void;
+const ticks = new Set<Tick>();
+export function subscribeLenisTick(fn: Tick) {
+  ticks.add(fn);
+  return () => { ticks.delete(fn); };
+}
+export function runLenisTicks(time: number) {
+  ticks.forEach((fn) => fn(time));
+}

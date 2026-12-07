@@ -36,7 +36,7 @@ export const HERO_ARIA_LABEL =
  */
 const CHAPTER_META: Record<string, Omit<HeroChapter, 'id' | 'label' | 'time' | 'frame'>> = {
   k1: {
-    holdShare: 0.02,
+    holdShare: 0.03,
     focusY: 0.6,
     textPos: 'top-center',
     tone: 'dark',
@@ -47,7 +47,7 @@ const CHAPTER_META: Record<string, Omit<HeroChapter, 'id' | 'label' | 'time' | '
     showButtons: true,
   },
   k2: {
-    holdShare: 0.02,
+    holdShare: 0.03,
     focusY: 0.5,
     textPos: 'bottom-center',
     tone: 'dark',
@@ -57,7 +57,7 @@ const CHAPTER_META: Record<string, Omit<HeroChapter, 'id' | 'label' | 'time' | '
     showButtons: true,
   },
   k3: {
-    holdShare: 0.09,
+    holdShare: 0.04,
     focusY: 0.45,
     textPos: 'bottom-center',
     tone: 'light',
@@ -67,7 +67,7 @@ const CHAPTER_META: Record<string, Omit<HeroChapter, 'id' | 'label' | 'time' | '
     showButtons: true,
   },
   k4: {
-    holdShare: 0.05,
+    holdShare: 0.03,
     focusY: 0.45,
     textPos: 'top-center',
     tone: 'dark',
@@ -77,7 +77,7 @@ const CHAPTER_META: Record<string, Omit<HeroChapter, 'id' | 'label' | 'time' | '
     showButtons: true,
   },
   k5: {
-    holdShare: 0.08,
+    holdShare: 0.04,
     focusY: 0.5,
     textPos: 'top-center',
     tone: 'dark',

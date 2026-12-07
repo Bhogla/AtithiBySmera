@@ -2,6 +2,7 @@
 import { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import Image from 'next/image';
 import { cn } from '@/lib/cn';
+import { lenisRef } from '@/lib/lenisSingleton';
 import { Button } from '@/components/ui/Button';
 import { Kicker } from '@/components/ui/Kicker';
 
@@ -72,7 +73,9 @@ function ScrollHero() {
     const wrapper = wrapperRef.current;
     if (!wrapper) return;
     const target = wrapper.offsetTop + wrapper.offsetHeight;
-    window.scrollTo({ top: target, behavior: 'smooth' });
+    const lenis = lenisRef.current;
+    if (lenis) lenis.scrollTo(target, { duration: 1.6 });
+    else window.scrollTo({ top: target, behavior: 'smooth' });
   }, []);
 
   const scrollToChapter = useCallback((chapterIdx: number) => {
@@ -85,8 +88,11 @@ function ScrollHero() {
     for (const seg of segments) {
       if (seg.isHold) {
         if (holdIdx === chapterIdx) {
-          const targetScroll = wrapper.offsetTop - headerHeight + seg.scrollStart * scrollRange;
-          window.scrollTo({ top: targetScroll, behavior: 'smooth' });
+          const mid = (seg.scrollStart + seg.scrollEnd) / 2;
+          const targetScroll = wrapper.offsetTop - headerHeight + mid * scrollRange;
+          const lenis = lenisRef.current;
+          if (lenis) lenis.scrollTo(targetScroll, { duration: 1.6 });
+          else window.scrollTo({ top: targetScroll, behavior: 'smooth' });
           return;
         }
         holdIdx++;
