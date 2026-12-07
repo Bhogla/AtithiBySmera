@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Container } from '@/components/ui/Container';
-import { ConceptChip } from '@/components/ui/ConceptChip';
+
 import { cn } from '@/lib/cn';
 import { CATEGORIES, ZONES, type Category, type Zone } from '@/data/categories';
 
@@ -74,10 +74,9 @@ export function ProductsIndex({ categories }: { categories: Category[] }) {
                     alt={`Concept render of a hotel room ${c.title.toLowerCase()}.`}
                     fill
                     sizes="(min-width:1024px) 380px, (min-width:640px) 46vw, 92vw"
-                    className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                    className="object-contain p-3 transition-transform duration-500 group-hover:scale-[1.02]"
                   />
                 </div>
-                <div className="absolute left-3 bottom-3"><ConceptChip /></div>
               </div>
 
               {/* Split-style band: maroon number panel on the left, title + line + groups on the right. */}

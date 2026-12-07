@@ -2,7 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Container } from '@/components/ui/Container';
 import { SectionHeader } from '@/components/ui/SectionHeader';
-import { ConceptChip } from '@/components/ui/ConceptChip';
+
 import { SEGMENTS } from '@/data/segments';
 
 export function SegmentsSection() {
@@ -24,7 +24,6 @@ export function SegmentsSection() {
                     fill sizes="(min-width:1280px) 220px, (min-width:1024px) 300px, 46vw"
                     className="object-cover"
                   />
-                  <div className="absolute left-2 bottom-2"><ConceptChip /></div>
                 </div>
                 <div className="p-4 flex-1">
                   <h3 className="text-[18px] leading-tight">{s.title}</h3>

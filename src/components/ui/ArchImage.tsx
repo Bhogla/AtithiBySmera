@@ -1,5 +1,5 @@
 import { cn } from '@/lib/cn';
-import { ConceptChip } from './ConceptChip';
+
 import Image from 'next/image';
 
 type Props = {
@@ -28,14 +28,9 @@ export function ArchImage({ src, alt, className, concept, aspect = 4 / 5, priori
         alt={alt}
         fill
         sizes="(min-width: 1024px) 480px, (min-width: 640px) 60vw, 92vw"
-        className="object-cover"
+        className="object-contain"
         priority={priority}
       />
-      {concept && (
-        <div className="absolute left-3 bottom-3 z-10">
-          <ConceptChip />
-        </div>
-      )}
     </div>
   );
 }

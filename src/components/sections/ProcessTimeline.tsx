@@ -42,23 +42,23 @@ export function ProcessTimeline() {
           </div>
         </div>
 
-        {/* Mobile: vertical line + 6 cards */}
-        <ol className="mt-10 md:hidden relative pl-10">
-          <span aria-hidden className="absolute left-4 top-2 bottom-2 w-px bg-[var(--color-gold-500)]" />
+        {/* Mobile: vertical timeline */}
+        <ol className="mt-10 md:hidden relative ml-[18px] pl-[30px]">
+          <span aria-hidden className="absolute left-0 top-0 bottom-0 w-px bg-[var(--color-gold-500)]" />
           {PROCESS.map(step => {
             const isHero = step.number === '03';
             return (
               <li key={step.slug} className="relative pb-8 last:pb-0">
                 <span
-                  className="absolute -left-[26px] top-0 w-9 h-9 rounded-full flex items-center justify-center bg-[var(--color-ivory)] border border-[var(--color-gold-500)] text-[var(--color-maroon-700)]"
+                  className="absolute -left-[48px] top-0 w-9 h-9 rounded-full flex items-center justify-center bg-[var(--color-ivory)] border-2 border-[var(--color-gold-500)] text-[var(--color-maroon-700)]"
                   style={{ fontFamily: 'var(--font-label)', fontWeight: 600 }}
                 >
                   {step.number}
                 </span>
-                <h3 className="text-[18px] leading-snug">{step.title}</h3>
-                <p className="mt-1 text-[14px] text-[var(--color-ink-muted)]">{step.line}</p>
+                <h3 className="text-[17px] leading-snug pt-1.5">{step.title}</h3>
+                <p className="mt-1.5 text-[14px] leading-relaxed text-[var(--color-ink-muted)]">{step.line}</p>
                 {isHero && (
-                  <div className="mt-3 rounded-[10px] bg-[var(--color-maroon-700)] text-[var(--color-ivory)] p-3 text-[13px]">
+                  <div className="mt-3 rounded-[10px] bg-[var(--color-maroon-700)] text-[var(--color-ivory)] px-4 py-3 text-[13px] leading-relaxed">
                     Why this matters: approve a finished sample room before full production begins.
                   </div>
                 )}

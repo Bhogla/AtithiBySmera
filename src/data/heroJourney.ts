@@ -43,7 +43,7 @@ const CHAPTER_META: Record<string, Omit<HeroChapter, 'id' | 'label' | 'time' | '
     scrim: 0.75,
     kicker: 'ATITHI BY SMERA · HOTEL ROOM INTERIORS',
     heading: 'Every room, ready for the best.',
-    line: 'We supply and install everything a hotel room needs, from floor to ceiling.',
+    line: 'We supply and install everything a hotel room needs, from floor to ceiling — furniture, lighting, linen, fixtures and décor.',
     showButtons: true,
   },
   k2: {
@@ -53,7 +53,8 @@ const CHAPTER_META: Record<string, Omit<HeroChapter, 'id' | 'label' | 'time' | '
     tone: 'dark',
     scrim: 0.65,
     heading: 'Atithi means guest.',
-    line: 'We shape every detail to welcome and impress.',
+    line: 'First impressions start at the entrance. Custom doors, brass handles, stone flooring and warm lighting — every element shaped to welcome and impress.',
+    showButtons: true,
   },
   k3: {
     holdShare: 0.09,
@@ -62,7 +63,8 @@ const CHAPTER_META: Record<string, Omit<HeroChapter, 'id' | 'label' | 'time' | '
     tone: 'light',
     scrim: 0.75,
     heading: 'One partner, nine categories.',
-    line: 'Furniture, lighting, linen, fixtures, and more. All from one source.',
+    line: 'Lobby seating, reception desks, decorative lighting, art and signage — furniture, linen, fixtures and more, all from one source.',
+    showButtons: true,
   },
   k4: {
     holdShare: 0.05,
@@ -71,7 +73,8 @@ const CHAPTER_META: Record<string, Omit<HeroChapter, 'id' | 'label' | 'time' | '
     tone: 'dark',
     scrim: 0.65,
     heading: 'One team, one schedule.',
-    line: 'A single point of responsibility from drawings to handover.',
+    line: 'Corridor panelling, room doors, number plates and corridor lighting — a single point of responsibility from drawings to handover.',
+    showButtons: true,
   },
   k5: {
     holdShare: 0.08,
@@ -80,7 +83,8 @@ const CHAPTER_META: Record<string, Omit<HeroChapter, 'id' | 'label' | 'time' | '
     tone: 'dark',
     scrim: 0.65,
     heading: 'Built to your drawings.',
-    line: 'Custom manufacturing to match your design, down to the last detail.',
+    line: 'Beds, wardrobes, side tables, curtains, upholstery and lamps — custom-manufactured to match your design, down to the last detail.',
+    showButtons: true,
   },
   k6: {
     holdShare: 0.06,
@@ -88,7 +92,7 @@ const CHAPTER_META: Record<string, Omit<HeroChapter, 'id' | 'label' | 'time' | '
     textPos: 'bottom-left',
     tone: 'light',
     scrim: 0.8,
-    line: 'Hotel-grade materials, chosen for heavy daily use.',
+    line: 'Vanity units, mirrors, towel racks, bath fittings and marble surfaces — hotel-grade materials, chosen for heavy daily use.',
     closingLine: "Let's get your rooms guest-ready.",
     showButtons: true,
   },

@@ -10,14 +10,16 @@ export type ClientLogo = {
 };
 
 export const CLIENTS: ClientLogo[] = [
-  { slug: 'taj',           name: 'Taj',           src: '/images/clients/taj.webp' },
-  { slug: 'marriott',      name: 'Marriott',      src: '/images/clients/marriott.webp' },
-  { slug: 'hyatt',         name: 'Hyatt',         src: '/images/clients/hyatt.webp' },
-  { slug: 'sheraton',      name: 'Sheraton',      src: '/images/clients/sheraton.webp' },
-  { slug: 'itc-hotels',    name: 'ITC Hotels',    src: '/images/clients/itc-hotels.webp' },
-  { slug: 'holiday-inn',   name: 'Holiday Inn',   src: '/images/clients/holiday-inn.webp' },
-  { slug: 'lemon-tree',    name: 'Lemon Tree',    src: '/images/clients/lemon-tree.webp', hidden: true, todo: 'TODO(client): source logo is 237x139; refetch SVG / high-res to un-hide.' },
-  { slug: 'club-mahindra', name: 'Club Mahindra', src: '/images/clients/club-mahindra.webp' },
+  { slug: 'taj',           name: 'Taj',              src: '/images/clients/transparent/taj.webp' },
+  { slug: 'marriott',      name: 'Marriott',         src: '/images/clients/transparent/marriot.webp' },
+  { slug: 'hyatt',         name: 'Hyatt',            src: '/images/clients/transparent/hyatt.webp' },
+  { slug: 'sarron',        name: 'Sarron',           src: '/images/clients/transparent/sarron.webp' },
+  { slug: 'itc-hotels',    name: 'ITC Hotels',       src: '/images/clients/transparent/itc hotels.webp' },
+  { slug: 'holiday-inn',   name: 'Holiday Inn',      src: '/images/clients/transparent/holiday inn.webp' },
+  { slug: 'lemon-tree',    name: 'Lemon Tree',       src: '/images/clients/transparent/lemon tree.webp' },
+  { slug: 'club-mahindra', name: 'Club Mahindra',    src: '/images/clients/transparent/club.webp' },
+  { slug: 'leisure',       name: 'Leisure Hotels',   src: '/images/clients/transparent/leisure.webp' },
+  { slug: 'himachal',      name: 'Himachal Tourism',  src: '/images/clients/transparent/himachal .webp' },
 ];
 
 export const visibleClients = () => CLIENTS.filter(c => !c.hidden);

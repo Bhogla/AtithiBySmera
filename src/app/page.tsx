@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { RoomJourneyHero } from '@/components/hero/RoomJourneyHero';
 import { TrustStrip } from '@/components/sections/TrustStrip';
-import { NineCategoriesCutaway } from '@/components/sections/NineCategoriesCutaway';
+import { CategoryCarousel } from '@/components/sections/CategoryCarousel';
 import { CategoryGridSection } from '@/components/sections/CategoryGrid';
 import { ProcessTimeline } from '@/components/sections/ProcessTimeline';
 import { SegmentsSection } from '@/components/sections/SegmentsSection';
@@ -33,7 +33,7 @@ export default function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessLd()) }} />
       <RoomJourneyHero />
       <TrustStrip />
-      <NineCategoriesCutaway />
+      <CategoryCarousel />
       <CategoryGridSection />
       <ProcessTimeline />
       <SegmentsSection />

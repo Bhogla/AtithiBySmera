@@ -1,24 +1,34 @@
 'use client';
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { ChevronLeft, ChevronRight, Play, Pause, ArrowUpRight } from 'lucide-react';
 import { CATEGORIES } from '@/data/categories';
-import { CAROUSEL_COLORS, CAROUSEL_GRADIENTS, CAROUSEL_WORD } from '@/data/carouselColors';
+import { CAROUSEL_COLORS, CAROUSEL_GRADIENTS } from '@/data/carouselColors';
 import { ease, inverseEase, TRANSITION_MS } from '@/lib/carouselEase';
 import { Kicker } from '@/components/ui/Kicker';
-import { ConceptChip } from '@/components/ui/ConceptChip';
 import { cn } from '@/lib/cn';
 
 const N = CATEGORIES.length;
 const REST_MS = 2000;
 const FIRST_DELAY_MS = 3000;
-const STEP_DESIGN = 800; // design units, centre-to-centre
 const SIDE_SCALE = 0.62;
-const GROUND_RISE = 70; // design units a side image lifts off the ground line
-const ARROW_FRAC = 0.4; // x = W/2 +/- ARROW_FRAC * W
+const GROUND_RISE = 70;
 
 const mod = (n: number, m: number) => ((n % m) + m) % m;
+
+const CAROUSEL_IMG: Record<string, string> = {
+  flooring: 'flooring',
+  ceilings: 'ceiling',
+  walls: 'walls',
+  'lighting-electricals': 'lights',
+  furniture: 'furniture',
+  'bedding-linen': 'bedding',
+  bathroom: 'bathroom',
+  'appliances-amenities': 'appliences',
+  'doors-safety': 'door',
+};
+
+function imgWFromH(h: number, aspect: number) { return h * aspect; }
 
 export function CategoryCarousel() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -28,18 +38,16 @@ export function CategoryCarousel() {
   const blurImgRefs = useRef<(HTMLImageElement | null)[]>([]);
   const bgCurrentRef = useRef<HTMLDivElement>(null);
   const bgNextRef = useRef<HTMLDivElement>(null);
-  const wordRef = useRef<HTMLSpanElement>(null);
   const liveRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(false);
   const [visible, setVisible] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [isShort, setIsShort] = useState(false);
   const readyRef = useRef(false);
 
-  // Motion state lives in refs -- the rAF loop never touches React state per frame.
   const posRef = useRef(0);
   const fromRef = useRef(0);
   const targetRef = useRef(0);
@@ -50,15 +58,12 @@ export function CategoryCarousel() {
   const dragStartXRef = useRef(0);
   const dragStartPosRef = useRef(0);
   const trailRef = useRef<{ t: number; x: number }[]>([]);
-  const restAtRef = useRef(0);
   const autoplayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hoverPanelRef = useRef(false);
   const focusedRef = useRef(false);
-  const sizeRef = useRef({ w: 1440, h: 860 });
+  const sizeRef = useRef({ w: 1440, h: 600 });
   const lastBgIdxRef = useRef(-1);
   const userChangedRef = useRef(false);
-
-  const prefersReduced = useCallback(() => reduced, [reduced]);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -68,7 +73,6 @@ export function CategoryCarousel() {
     return () => mq.removeEventListener('change', h);
   }, []);
 
-  // Lazy-load: fire early so images start loading before the section is in view.
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
@@ -80,7 +84,6 @@ export function CategoryCarousel() {
     return () => obs.disconnect();
   }, []);
 
-  // Autoplay: only start when at least 50% of the section is visible.
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
@@ -106,6 +109,16 @@ export function CategoryCarousel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    const check = () => {
+      const headerH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--header-h') || '80');
+      setIsShort(window.innerHeight - headerH < 680);
+    };
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
+
   function clearAutoplay() {
     if (autoplayTimerRef.current) { clearTimeout(autoplayTimerRef.current); autoplayTimerRef.current = null; }
   }
@@ -113,9 +126,7 @@ export function CategoryCarousel() {
     clearAutoplay();
     if (reduced || paused) return;
     autoplayTimerRef.current = setTimeout(() => {
-      if (!draggingRef.current && !hoverPanelRef.current && !focusedRef.current && !paused) {
-        goBy(1, false);
-      }
+      if (!draggingRef.current && !hoverPanelRef.current && !focusedRef.current && !paused) goBy(1, false);
       scheduleAutoplay(REST_MS);
     }, delay);
   }
@@ -135,16 +146,8 @@ export function CategoryCarousel() {
 
   function goBy(delta: 1 | -1, userInitiated: boolean) {
     if (draggingRef.current) return;
-    if (movingRef.current) {
-      queuedRef.current = delta;
-      return;
-    }
-    const target = Math.round(posRef.current) + delta;
-    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('debug')) {
-      // eslint-disable-next-line no-console
-      console.log('[carousel]', { pos: posRef.current, target, direction: delta > 0 ? 'next(left)' : 'prev(right)', userInitiated, time: performance.now().toFixed(0) });
-    }
-    startMotion(target, userInitiated);
+    if (movingRef.current) { queuedRef.current = delta; return; }
+    startMotion(Math.round(posRef.current) + delta, userInitiated);
     if (userInitiated) { clearAutoplay(); scheduleAutoplay(REST_MS); }
   }
 
@@ -164,7 +167,6 @@ export function CategoryCarousel() {
     let lastActive = -1;
 
     const tick = (now: number) => {
-      // Resolve motion
       if (movingRef.current && !draggingRef.current) {
         const t = reduced ? 1 : Math.min(1, (now - startRef.current) / TRANSITION_MS);
         const e = reduced ? 1 : ease(t);
@@ -180,19 +182,35 @@ export function CategoryCarousel() {
         }
       }
 
-      const { w, h } = sizeRef.current;
-      const u = Math.min(w / 1440, h / 860);
-      const step = STEP_DESIGN * u;
-      const slotH = 540 * u;
-      const groundY = 650 * u;
-      const pos = posRef.current;
-      const reach = Math.ceil((w / 2 + ARROW_FRAC * w) / step) + 1;
+      const { w } = sizeRef.current;
+      const mobile = w < 768;
+      const stage = stageRef.current;
+      let stageH = 0;
+      if (stage) stageH = stage.offsetHeight;
 
-      if (sectionRef.current) {
-        sectionRef.current.style.setProperty('--carousel-ground-y', `${groundY}px`);
-        sectionRef.current.style.setProperty('--carousel-arrow-y', `${groundY - slotH / 2}px`);
+      let slotW: number, slotH: number, groundY: number, step: number;
+
+      if (mobile) {
+        slotW = w * 0.94;
+        slotH = w * 0.68;
+        groundY = slotH;
+        const sideW = SIDE_SCALE * slotW;
+        step = w / 2 + sideW / 2 - 0.08 * w;
+        if (stage) stage.style.height = `${groundY + 8}px`;
+      } else {
+        const imgH = Math.max(stageH - 12, 0);
+        const imgAspect = 5 / 3;
+        const isTablet = w < 1024;
+        const widthCap = w * (isTablet ? 0.78 : 0.62);
+        slotW = Math.min(imgWFromH(imgH, imgAspect), widthCap, 1000);
+        slotH = slotW / imgAspect;
+        groundY = stageH - 6;
+        const sideW = SIDE_SCALE * slotW;
+        step = w / 2 + sideW / 2 - 0.12 * w;
       }
 
+      const pos = posRef.current;
+      const reach = Math.ceil((w / 2 + step) / step) + 1;
       const activeIdx = mod(Math.round(pos), N);
 
       for (let k = -reach; k <= reach; k++) {
@@ -200,47 +218,41 @@ export function CategoryCarousel() {
         const o = Math.round(pos) + k - pos;
         const absO = Math.min(1, Math.abs(o));
         const slide = slideRefs.current[i];
-        const sharpImg = sharpImgRefs.current[i];
         const blurImg = blurImgRefs.current[i];
+        const sharpImg = sharpImgRefs.current[i];
         if (!slide) continue;
 
         const x = w / 2 + o * step;
-        if (x < -slotH * 2 || x > w + slotH * 2) {
-          slide.style.display = 'none';
-          continue;
-        }
+        if (x < -slotW * 2 || x > w + slotW * 2) { slide.style.display = 'none'; continue; }
         const s = 1 + (SIDE_SCALE - 1) * absO;
-        const yLift = absO * GROUND_RISE * u;
+        const scaleFactor = mobile ? w / 1440 : Math.min(slotW / 1000, slotH / 600);
+        const yLift = absO * GROUND_RISE * scaleFactor;
         const y = groundY - yLift;
+        slide.style.width = `${slotW}px`;
+        slide.style.height = `${slotH}px`;
         slide.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -100%) scale(${s})`;
         slide.style.zIndex = String(100 - Math.round(absO * 10));
         slide.style.willChange = absO < 2 ? 'transform' : 'auto';
-        // Set transform/z-index BEFORE making visible — prevents flash at top-left
         slide.style.display = '';
         slide.style.visibility = 'visible';
         if (blurImg) blurImg.style.opacity = String(absO);
         if (sharpImg) sharpImg.style.opacity = '1';
       }
 
-      // Mark stage ready after the first geometry pass has positioned every slide
       if (!readyRef.current) {
         readyRef.current = true;
-        const stage = stageRef.current;
         if (stage) requestAnimationFrame(() => { stage.dataset.ready = 'true'; });
       }
 
-      // Background crossfade: current category's gradient layer opacity = fractional part
       if (bgCurrentRef.current && bgNextRef.current) {
         const baseIdx = mod(Math.floor(pos), N);
         const frac = pos - Math.floor(pos);
         if (baseIdx !== lastBgIdxRef.current) {
           lastBgIdxRef.current = baseIdx;
-          const cur = CATEGORIES[baseIdx];
-          bgCurrentRef.current.style.background = CAROUSEL_GRADIENTS[cur.slug] ?? '';
+          bgCurrentRef.current.style.background = CAROUSEL_GRADIENTS[CATEGORIES[baseIdx].slug] ?? '';
         }
         const nextIdx = mod(baseIdx + 1, N);
-        const next = CATEGORIES[nextIdx];
-        bgNextRef.current.style.background = CAROUSEL_GRADIENTS[next.slug] ?? '';
+        bgNextRef.current.style.background = CAROUSEL_GRADIENTS[CATEGORIES[nextIdx].slug] ?? '';
         bgNextRef.current.style.opacity = String(frac);
       }
 
@@ -278,13 +290,11 @@ export function CategoryCarousel() {
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
-
     let pointerId: number | null = null;
     let primed = false;
 
     const onDown = (e: PointerEvent) => {
-      pointerId = e.pointerId;
-      primed = true;
+      pointerId = e.pointerId; primed = true;
       draggingRef.current = false;
       dragStartXRef.current = e.clientX;
       dragStartPosRef.current = posRef.current;
@@ -301,8 +311,18 @@ export function CategoryCarousel() {
       }
       if (draggingRef.current) {
         const { w, h } = sizeRef.current;
-        const u = Math.min(w / 1440, h / 860);
-        const step = STEP_DESIGN * u;
+        const mobile = w < 768;
+        let step: number;
+        if (mobile) {
+          const slotW = w * 0.94;
+          step = w / 2 + SIDE_SCALE * slotW / 2 - 0.08 * w;
+        } else {
+          const imgH = Math.max(h - 12, 0);
+          const isTablet = w < 1024;
+          const widthCap = w * (isTablet ? 0.78 : 0.62);
+          const slotW = Math.min(imgWFromH(imgH, 5 / 3), widthCap, 1000);
+          step = w / 2 + SIDE_SCALE * slotW / 2 - 0.12 * w;
+        }
         posRef.current = dragStartPosRef.current - dx / step;
         trailRef.current.push({ t: performance.now(), x: e.clientX });
         if (trailRef.current.length > 8) trailRef.current.shift();
@@ -310,35 +330,27 @@ export function CategoryCarousel() {
     };
     const release = (e: PointerEvent) => {
       if (pointerId !== e.pointerId) return;
-      primed = false;
-      pointerId = null;
+      primed = false; pointerId = null;
       if (!draggingRef.current) return;
       draggingRef.current = false;
-
       const trail = trailRef.current;
       let speed = 0;
       if (trail.length >= 2) {
         const a = trail[0], b = trail[trail.length - 1];
-        const dt = b.t - a.t || 1;
-        speed = (b.x - a.x) / dt; // px/ms
+        speed = (b.x - a.x) / ((b.t - a.t) || 1);
       }
-      const nearest = Math.round(posRef.current);
-      let target = nearest;
+      let target = Math.round(posRef.current);
       if (Math.abs(speed) > 0.45) {
         target = speed < 0 ? Math.ceil(posRef.current) : Math.floor(posRef.current);
         if (target === Math.round(posRef.current)) target += speed < 0 ? 1 : -1;
       }
       fromRef.current = posRef.current;
       targetRef.current = target;
-      // Resume the shared easing curve from wherever the finger let go, remapped so the
-      // remaining distance still follows ease() without a jump.
-      const remaining = target === fromRef.current ? 1 : 0;
-      const x0 = inverseEase(1 - remaining);
+      const x0 = inverseEase(1 - (target === fromRef.current ? 1 : 0));
       startRef.current = performance.now() - x0 * TRANSITION_MS;
       movingRef.current = true;
       userChangedRef.current = true;
-      clearAutoplay();
-      scheduleAutoplay(REST_MS);
+      clearAutoplay(); scheduleAutoplay(REST_MS);
     };
 
     el.addEventListener('pointerdown', onDown);
@@ -356,7 +368,6 @@ export function CategoryCarousel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Keyboard: Left/Right arrows navigate the carousel.
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
@@ -369,146 +380,84 @@ export function CategoryCarousel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Pause toggle freezes autoplay entirely (not just "restarts the rest timer").
   useEffect(() => {
-    if (paused) clearAutoplay();
-    else restartAutoplayIfIdle();
+    if (paused) clearAutoplay(); else restartAutoplayIfIdle();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paused]);
 
-  // --- Lazy image loading ---
   const [eagerSlugs, setEagerSlugs] = useState<Set<string>>(new Set());
   useEffect(() => {
     if (!visible) return;
-    const centre = CATEGORIES[0];
-    const left = CATEGORIES[mod(-1, N)];
-    const right = CATEGORIES[mod(1, N)];
-    setEagerSlugs(new Set([centre.slug, left.slug, right.slug]));
-    const idle = (cb: () => void) =>
-      'requestIdleCallback' in window ? (window as any).requestIdleCallback(cb) : setTimeout(cb, 200);
+    setEagerSlugs(new Set([CATEGORIES[0].slug, CATEGORIES[mod(-1, N)].slug, CATEGORIES[mod(1, N)].slug]));
+    const idle = (cb: () => void) => 'requestIdleCallback' in window ? (window as any).requestIdleCallback(cb) : setTimeout(cb, 200);
     idle(() => setEagerSlugs(new Set(CATEGORIES.map((c) => c.slug))));
   }, [visible]);
 
-  // Failsafe reveal
-  useEffect(() => {
-    const t = setTimeout(() => setLoaded(true), 6000);
-    return () => clearTimeout(t);
-  }, []);
-  useEffect(() => {
-    if (visible) {
-      const t = setTimeout(() => setLoaded(true), 50);
-      return () => clearTimeout(t);
-    }
-  }, [visible]);
+  useEffect(() => { const t = setTimeout(() => setLoaded(true), 6000); return () => clearTimeout(t); }, []);
+  useEffect(() => { if (visible) { const t = setTimeout(() => setLoaded(true), 50); return () => clearTimeout(t); } }, [visible]);
 
-  // Word font-size: fit to ~94% of stage width (single line "ONE PARTNER" at lg+,
-  // the shorter stacked "PARTNER" line below lg since that's what actually wraps).
-  const [wordSize, setWordSize] = useState(140);
-  useEffect(() => {
-    const el = stageRef.current;
-    const wordEl = wordRef.current;
-    if (!el || !wordEl) return;
-    let cancelled = false;
+  const padZero = (n: number) => String(n).padStart(2, '0');
 
-    const measure = () => {
-      if (cancelled) return;
-      const w = el.clientWidth;
-      const h = el.clientHeight;
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      // Canvas font strings don't resolve CSS custom properties -- read the actual
-      // resolved font-family off the rendered word element instead.
-      const resolvedFamily = getComputedStyle(wordEl).fontFamily || 'serif';
-      const probe = 100;
-      ctx.font = `700 ${probe}px ${resolvedFamily}`;
-      const isMobile = window.innerWidth < 1024;
-      const measureText = isMobile ? 'PARTNER' : CAROUSEL_WORD;
-      const textW = ctx.measureText(measureText).width || 1;
-      const target = w * 0.94;
-      const fitted = (probe * target) / textW;
-      // Sane clamp regardless of measurement: never more than ~34% of stage height
-      // (single line) or ~22% (stacked two lines), so a measurement hiccup can't
-      // blow the word up past the stage again.
-      const cap = h * (isMobile ? 0.22 : 0.34);
-      setWordSize(Math.max(28, Math.min(fitted, cap)));
-    };
-
-    if (document.fonts?.ready) document.fonts.ready.then(measure);
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => { cancelled = true; ro.disconnect(); };
-  }, []);
-
-  // At lg+ the info panel is absolutely positioned over the stage and its height
-  // varies with content (group-row count), so the dots pager anchors to the
-  // panel's measured height instead of a fixed offset -- a static offset can't
-  // guarantee clearance for every category/viewport combination.
-  useEffect(() => {
-    const panelEl = panelRef.current;
-    const sectionEl = sectionRef.current;
-    if (!panelEl || !sectionEl) return;
-    const update = () => {
-      sectionEl.style.setProperty('--carousel-dots-bottom', `${panelEl.offsetHeight + 28 + 20}px`);
-    };
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(panelEl);
-    return () => ro.disconnect();
-  }, []);
-
-  const groupCols = useMemo(() => Math.min(6, Math.max(2, activeCategory.groups.length)), [activeCategory]);
+  /*
+   * Layout strategy:
+   * The <section> itself becomes a CSS grid on md+ (via .carousel-section).
+   * Grid rows: [title] [stage] [controls] [panel]
+   * On mobile (<768), the section is NOT a grid — just normal flow.
+   * All children are always rendered; we toggle visibility per breakpoint.
+   */
 
   return (
     <section
       ref={sectionRef}
       aria-roledescription="carousel"
       aria-label="Nine product categories"
-      className="relative overflow-hidden isolate flex flex-col lg:block pt-7"
+      className="carousel-section relative overflow-hidden isolate"
     >
-      {/* Stage wrapper: fixed-height "stage" (word + slides + arrows + dots + chip) so the
-          section can be h-auto below lg (panel flows as a normal card underneath it), while
-          staying a clamp()'d viewport-relative height at lg+ (panel absolute over the stage). */}
-      <div className="relative overflow-hidden h-[62svh] min-h-[460px] lg:min-h-0 lg:h-[clamp(720px,calc(100svh-var(--header-h)),920px)]">
-        <div ref={bgCurrentRef} className="absolute inset-0" />
-        <div ref={bgNextRef} className="absolute inset-0" style={{ opacity: 0 }} />
-        <div className="carousel-dot-grid absolute inset-x-0 top-0 h-1/2 pointer-events-none" aria-hidden />
+      {/* Background gradient + dot grid — always rendered, absolute */}
+      <div ref={bgCurrentRef} className="absolute inset-0" />
+      <div ref={bgNextRef} className="absolute inset-0" style={{ opacity: 0 }} />
+      <div className="carousel-dot-grid absolute inset-x-0 top-0 h-[40%] pointer-events-none" aria-hidden />
 
-        {/* Top-left kicker + heading */}
-        <div
-          className={cn(
-            'relative z-[110] max-w-[620px] px-5 md:px-8 pt-6 md:pt-10 lg:pt-12 transition-[opacity,transform] duration-[850ms]',
-            loaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4',
-          )}
-          style={{ transitionTimingFunction: 'cubic-bezier(.22,1,.36,1)' }}
-        >
-          <div className="flex items-center gap-3 mb-2 lg:mb-4">
+      {/* ── ROW 1: TITLE (desktop) ── */}
+      <div
+        className={cn(
+          'carousel-title-row hidden md:flex relative z-[110] px-8 lg:px-12 items-center justify-between transition-[opacity,transform] duration-[850ms]',
+          loaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4',
+        )}
+        style={{ transitionTimingFunction: 'cubic-bezier(.22,1,.36,1)', paddingTop: 'clamp(16px, 2.4vh, 28px)' }}
+      >
+        <div className="max-w-[900px]">
+          <div className="flex items-center gap-3">
             <span className="h-px w-14 bg-[var(--color-gold-500)]" />
             <Kicker className="!text-[rgba(248,243,234,0.85)]">One partner, nine categories</Kicker>
           </div>
-          <h2 className="text-[var(--color-ivory)] text-[22px] md:text-[28px] lg:text-[36px] max-w-[760px] [text-wrap:balance]">Everything the room needs, from one partner.</h2>
+          <h2 className="carousel-h2 text-[var(--color-ivory)] [text-wrap:balance] font-[var(--font-display)] mt-1.5">
+            Everything the room needs, from one partner.
+          </h2>
         </div>
+      </div>
 
-        {/* Giant word, behind the images -- stacked two lines below lg */}
-        <div
-          aria-hidden
-          className="absolute inset-x-0 top-0 z-0 flex justify-center pointer-events-none select-none"
-          style={{ paddingTop: 'min(190px, 20svh)' }}
-        >
-          <span
-            ref={wordRef}
-            className="font-[var(--font-display)] font-bold uppercase text-[var(--color-ivory)] text-center leading-[0.88]"
-            style={{ fontSize: wordSize }}
-          >
-            ONE<br className="lg:hidden" />{' '}PARTNER
-          </span>
+      {/* ── MOBILE TITLE ── */}
+      <div
+        className={cn(
+          'md:hidden relative z-[110] px-5 pt-5 transition-[opacity,transform] duration-[850ms]',
+          loaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4',
+        )}
+        style={{ transitionTimingFunction: 'cubic-bezier(.22,1,.36,1)' }}
+      >
+        <div className="flex items-center gap-3 mb-2">
+          <span className="h-px w-14 bg-[var(--color-gold-500)]" />
+          <Kicker className="!text-[rgba(248,243,234,0.85)]">One partner, nine categories</Kicker>
         </div>
+        <h2 className="text-[var(--color-ivory)] text-[22px] max-w-[760px] [text-wrap:balance] font-[var(--font-display)]">
+          Everything the room needs, from one partner.
+        </h2>
+      </div>
 
-        {/* Stage: slides + arrows */}
-        <div
-          ref={stageRef}
-        className="absolute inset-0 z-10"
+      {/* ── ROW 2: STAGE (shared, always rendered) ── */}
+      <div
+        ref={stageRef}
+        className="carousel-stage relative z-10 overflow-x-clip min-h-0"
         style={{ touchAction: 'pan-y' }}
       >
         {CATEGORIES.map((c, i) => (
@@ -527,26 +476,21 @@ export function CategoryCarousel() {
               draggable={false}
               onClick={(e) => {
                 const curIdx = mod(Math.round(posRef.current), N);
-                if (curIdx !== i) {
-                  e.preventDefault();
-                  goToIndex(i, true);
-                }
+                if (curIdx !== i) { e.preventDefault(); goToIndex(i, true); }
               }}
-              className="relative block w-[260px] h-[180px] sm:w-[420px] sm:h-[280px] md:w-[560px] md:h-[380px]"
+              className="carousel-slide-link relative block w-full h-full"
             >
               <img
                 ref={(el) => { sharpImgRefs.current[i] = el; }}
-                src={eagerSlugs.has(c.slug) ? `/images/categories/${c.number}-${c.slug}/hero-carousel.webp` : undefined}
+                src={eagerSlugs.has(c.slug) ? `/images/carousel/${CAROUSEL_IMG[c.slug]}.webp` : undefined}
                 alt={`Isometric cutaway: ${c.title}`}
                 decoding="async"
                 className="absolute inset-0 w-full h-full object-contain object-bottom"
               />
               <img
                 ref={(el) => { blurImgRefs.current[i] = el; }}
-                src={eagerSlugs.has(c.slug) ? `/images/categories/${c.number}-${c.slug}/hero-blur.webp` : undefined}
-                alt=""
-                aria-hidden
-                decoding="async"
+                src={eagerSlugs.has(c.slug) ? `/images/carousel/${CAROUSEL_IMG[c.slug]}-blur.webp` : undefined}
+                alt="" aria-hidden decoding="async"
                 className="absolute inset-0 w-full h-full object-contain object-bottom"
                 style={{ opacity: 0 }}
               />
@@ -554,130 +498,174 @@ export function CategoryCarousel() {
           </div>
         ))}
 
+        {/* Desktop arrows */}
         <button
-          type="button"
-          aria-label="Previous category"
+          type="button" aria-label="Previous category"
           onClick={() => goBy(-1, true)}
           onFocus={() => { focusedRef.current = true; }}
           onBlur={() => { focusedRef.current = false; }}
-          className="carousel-arrow absolute z-[120] left-[max(16px,calc(10%-22px))]"
-          style={{ top: 'calc(var(--carousel-arrow-y, 50%) - 22px)' }}
+          className="carousel-arrow carousel-arrow-desktop absolute z-[120] left-6 lg:left-8 top-1/2 -translate-y-1/2"
         >
           <ChevronLeft size={22} aria-hidden />
         </button>
         <button
-          type="button"
-          aria-label="Next category"
+          type="button" aria-label="Next category"
           onClick={() => goBy(1, true)}
           onFocus={() => { focusedRef.current = true; }}
           onBlur={() => { focusedRef.current = false; }}
-          className="carousel-arrow absolute z-[120] right-[max(16px,calc(10%-22px))]"
-          style={{ top: 'calc(var(--carousel-arrow-y, 50%) - 22px)' }}
+          className="carousel-arrow carousel-arrow-desktop absolute z-[120] top-1/2 -translate-y-1/2"
+          style={{ right: 'max(80px, 6%)' }}
         >
           <ChevronRight size={22} aria-hidden />
         </button>
       </div>
 
-      <div className="absolute top-4 right-4 md:top-6 md:right-8 z-[120]"><ConceptChip /></div>
-
-      {/* Dots pager + pause toggle */}
-      <div
-        className="carousel-dots-anchor absolute left-1/2 -translate-x-1/2 z-[120] flex items-center gap-2"
-        style={{ top: 'calc(var(--carousel-ground-y, 60%) + 28px)' }}
-      >
+      {/* ── ROW 3: DESKTOP CONTROLS ── */}
+      <div className="carousel-controls-row hidden md:flex relative z-[120] items-center justify-center gap-4 h-11">
         <button
           type="button"
           aria-label={paused ? 'Play category carousel' : 'Pause category carousel'}
           aria-pressed={paused}
           onClick={() => setPaused((p) => !p)}
-          className="flex items-center justify-center w-8 h-8 rounded-full bg-[var(--color-ivory)]/90 text-[var(--color-maroon-700)] hover:bg-[var(--color-ivory)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-ivory)] focus-visible:outline-offset-2 mr-1"
+          className="flex items-center justify-center w-11 h-11 rounded-full bg-[var(--color-ivory)]/90 text-[var(--color-maroon-700)] hover:bg-[var(--color-ivory)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-ivory)] focus-visible:outline-offset-2"
         >
-          {paused ? <Play size={13} aria-hidden /> : <Pause size={13} aria-hidden />}
+          {paused ? <Play size={14} aria-hidden /> : <Pause size={14} aria-hidden />}
         </button>
-        <div
-          role="tablist"
-          aria-label="Choose a category"
-          className="flex items-center gap-2"
-        >
+        <div role="tablist" aria-label="Choose a category" className="flex items-center gap-2">
           {CATEGORIES.map((c, i) => {
             const active = i === activeIndex;
             return (
               <button
-                key={c.slug}
-                role="tab"
-                aria-selected={active}
+                key={c.slug} role="tab" aria-selected={active}
                 aria-label={`${c.number} ${c.title}`}
                 onClick={() => goToIndex(i, true)}
                 onFocus={() => { focusedRef.current = true; }}
                 onBlur={() => { focusedRef.current = false; }}
                 className="relative flex items-center justify-center w-6 h-6 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-ivory)] focus-visible:outline-offset-[3px] rounded-full"
               >
-                <span
-                  className={cn(
-                    'block rounded-full transition-all duration-300',
-                    active ? 'w-2.5 h-2.5 bg-[var(--color-ivory)]' : 'w-[10px] h-[10px] bg-[var(--color-ivory)]/45',
-                  )}
-                />
+                <span className={cn(
+                  'block transition-all duration-300',
+                  active ? 'w-6 h-2 rounded-full bg-[var(--color-gold-500)]' : 'w-2 h-2 rounded-full bg-[var(--color-ivory)]/45'
+                )} />
               </button>
             );
           })}
         </div>
-        <span className="sr-only">{activeIndex + 1} of {N}</span>
+        <span className="text-[var(--color-ivory)]/70 text-sm font-[var(--font-label)] tabular-nums tracking-wide select-none">
+          {padZero(activeIndex + 1)} / {padZero(N)}
+        </span>
       </div>
-      </div>
-      {/* ^ end stage wrapper */}
 
-      {/* Info panel: normal-flow card under the stage below lg, absolute over it at lg+ */}
+      {/* ── MOBILE CONTROLS ── */}
+      <div className="carousel-mobile-controls md:hidden relative z-[120] flex items-center justify-center gap-1.5 px-2 py-3">
+        <button type="button" aria-label="Previous category" onClick={() => goBy(-1, true)} onFocus={() => { focusedRef.current = true; }} onBlur={() => { focusedRef.current = false; }} className="carousel-arrow carousel-mobile-arrow flex items-center justify-center rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-ivory)] focus-visible:outline-offset-2">
+          <ChevronLeft size={16} aria-hidden />
+        </button>
+        <div role="tablist" aria-label="Choose a category" className="flex items-center gap-0.5">
+          {CATEGORIES.map((c, i) => {
+            const active = i === activeIndex;
+            return (
+              <button
+                key={c.slug} role="tab" aria-selected={active}
+                aria-label={`${c.number} ${c.title}`}
+                onClick={() => goToIndex(i, true)}
+                className="carousel-mobile-dot relative flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-ivory)] focus-visible:outline-offset-[2px] rounded-full"
+              >
+                <span className={cn('block rounded-full transition-all duration-300', active ? 'w-2 h-2 bg-[var(--color-ivory)]' : 'w-[6px] h-[6px] bg-[var(--color-ivory)]/45')} />
+              </button>
+            );
+          })}
+        </div>
+        <button type="button" aria-label="Next category" onClick={() => goBy(1, true)} onFocus={() => { focusedRef.current = true; }} onBlur={() => { focusedRef.current = false; }} className="carousel-arrow carousel-mobile-arrow flex items-center justify-center rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-ivory)] focus-visible:outline-offset-2">
+          <ChevronRight size={16} aria-hidden />
+        </button>
+        <button
+          type="button"
+          aria-label={paused ? 'Play category carousel' : 'Pause category carousel'}
+          aria-pressed={paused}
+          onClick={() => setPaused((p) => !p)}
+          className="flex items-center justify-center w-7 h-7 rounded-full bg-[var(--color-ivory)]/90 text-[var(--color-maroon-700)] hover:bg-[var(--color-ivory)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-ivory)] focus-visible:outline-offset-2 ml-1"
+        >
+          {paused ? <Play size={11} aria-hidden /> : <Pause size={11} aria-hidden />}
+        </button>
+      </div>
+
+      {/* ── ROW 4: DESKTOP PANEL ── */}
       <div
-        ref={panelRef}
         onMouseEnter={() => { hoverPanelRef.current = true; }}
         onMouseLeave={() => { hoverPanelRef.current = false; }}
         className={cn(
-          'relative z-[130] mx-4 -mt-6 mb-6 md:mx-8 lg:mx-0 lg:mb-0 lg:mt-0 lg:bottom-7',
-          'lg:absolute lg:left-1/2 lg:-translate-x-1/2 lg:w-[min(100%-96px,1313px)]',
-          'w-auto rounded-[17px] bg-[rgba(248,243,234,0.94)] p-4 lg:px-7 lg:py-4 transition-[opacity,transform] duration-[850ms]',
+          'carousel-panel carousel-panel-desktop hidden md:block relative z-[130] mx-auto w-[min(100%-48px,1200px)]',
+          'rounded-[16px] bg-[rgba(248,243,234,0.94)] border border-[var(--color-line)] shadow-[var(--shadow-soft)]',
+          'transition-[opacity,transform] duration-[850ms]',
           loaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4',
         )}
         style={{ transitionDelay: '150ms', transitionTimingFunction: 'cubic-bezier(.22,1,.36,1)' }}
       >
         <div key={activeCategory.slug} className="carousel-panel-fade">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="font-[var(--font-display)] text-[22px] text-[var(--color-walnut-700)] leading-tight">
-                <span className="text-[var(--color-gold-500)] mr-2">{activeCategory.number}</span>
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0 flex items-baseline gap-3 flex-1">
+              <p className="font-[var(--font-display)] text-[20px] text-[var(--color-walnut-700)] leading-tight whitespace-nowrap shrink-0">
+                <span className="text-[var(--color-gold-500)] mr-1.5">{activeCategory.number}</span>
                 {activeCategory.title}
               </p>
-              <p className="mt-0.5 text-[14px] text-[var(--color-ink-muted)] max-w-[52ch] line-clamp-1">{activeCategory.oneLine}</p>
+              {!isShort && (
+                <p className="text-[13px] text-[var(--color-ink-muted)] truncate min-w-0">{activeCategory.oneLine}</p>
+              )}
             </div>
             <Link
               href={`/products/${activeCategory.slug}`}
-              className="header-cta shrink-0 inline-flex items-center justify-center gap-2 rounded-[10px] bg-[var(--color-maroon-700)] text-[var(--color-ivory)] text-sm font-semibold px-5 py-2.5 hover:bg-[var(--color-maroon-900)] transition-colors cursor-pointer"
+              className="header-cta shrink-0 inline-flex items-center justify-center gap-2 rounded-[10px] bg-[var(--color-maroon-700)] text-[var(--color-ivory)] text-sm font-semibold px-5 h-11 hover:bg-[var(--color-maroon-900)] transition-colors cursor-pointer"
             >
               Open {activeCategory.title}
               <span aria-hidden className="header-cta-chip"><ArrowUpRight size={13} strokeWidth={2.5} /></span>
             </Link>
           </div>
-
-          <ul
-            className="carousel-groups mt-4 grid grid-cols-2 gap-x-5 gap-y-2"
-            style={{ ['--carousel-cols' as any]: groupCols }}
-          >
-            {activeCategory.groups.map((g) => (
-              <li key={g.slug} className="flex items-center gap-2.5 pt-2 border-t border-[rgba(29,34,43,0.11)] min-w-0">
-                <span className="relative shrink-0 w-8 h-8 rounded-[6px] overflow-hidden bg-[var(--color-sand)]">
-                  <Image src={g.image} alt="" aria-hidden fill sizes="32px" className="object-contain" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[14px] font-semibold text-[var(--color-walnut-700)] truncate">{g.name}</span>
-                  <span className="block text-[12.5px] text-[var(--color-ink-muted)] truncate">{g.variants.slice(0, 2).join(', ')}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+          <div className="carousel-panel-groups-wrap mt-3 pt-3 border-t border-[var(--color-line)]">
+            <ul className="carousel-groups flex gap-x-6 overflow-hidden">
+              {activeCategory.groups.map((g) => (
+                <li key={g.slug} className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-semibold text-[var(--color-walnut-700)] truncate">{g.name}</span>
+                  {!isShort && (
+                    <span className="block text-[12px] text-[var(--color-ink-muted)] truncate">{g.variants.slice(0, 2).join(', ')}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
 
-      {/* Crawlers / keyboard: full list of category links */}
+      {/* ── MOBILE PANEL ── */}
+      <div
+        onMouseEnter={() => { hoverPanelRef.current = true; }}
+        onMouseLeave={() => { hoverPanelRef.current = false; }}
+        className={cn(
+          'carousel-panel md:hidden relative z-[130] mx-3 mb-6',
+          'rounded-[17px] bg-[rgba(248,243,234,0.94)] p-4 transition-[opacity,transform] duration-[850ms]',
+          loaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4',
+        )}
+        style={{ transitionDelay: '150ms', transitionTimingFunction: 'cubic-bezier(.22,1,.36,1)' }}
+      >
+        <div key={activeCategory.slug} className="carousel-panel-fade">
+          <p className="font-[var(--font-display)] text-[20px] text-[var(--color-walnut-700)] leading-tight">
+            <span className="text-[var(--color-gold-500)] mr-2">{activeCategory.number}</span>
+            {activeCategory.title}
+          </p>
+          <p className="mt-1 text-[13px] text-[var(--color-ink-muted)] line-clamp-2">{activeCategory.oneLine}</p>
+          <Link
+            href={`/products/${activeCategory.slug}`}
+            className="mt-3 flex items-center justify-center gap-2 rounded-[10px] bg-[var(--color-maroon-700)] text-[var(--color-ivory)] text-sm font-semibold h-12 hover:bg-[var(--color-maroon-900)] transition-colors cursor-pointer"
+          >
+            Open {activeCategory.title}
+            <span aria-hidden className="header-cta-chip"><ArrowUpRight size={13} strokeWidth={2.5} /></span>
+          </Link>
+        </div>
+      </div>
+
+      {/* Mobile bottom padding */}
+      <div className="md:hidden pb-6" />
+
       <ul className="sr-only">
         {CATEGORIES.map((c) => (
           <li key={c.slug}><Link href={`/products/${c.slug}`}>{c.number} {c.title}</Link></li>

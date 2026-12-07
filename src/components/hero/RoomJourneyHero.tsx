@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/Button';
 import { Kicker } from '@/components/ui/Kicker';
-import { ConceptChip } from '@/components/ui/ConceptChip';
+
 import { useFrameSequence, buildHeroSegments } from '@/lib/useFrameSequence';
 import { HERO_CHAPTERS, HERO_ARIA_LABEL, PROGRESS_DOTS } from '@/data/heroJourney';
 import { HeroPinDebugOverlay } from './HeroPins';
@@ -156,10 +156,6 @@ function ScrollHero() {
             )}
             style={{ willChange: 'transform', contain: 'layout paint size', transform: 'translateZ(0)' }}
           />
-          {/* Concept chip */}
-          <div className="absolute top-3 left-3 z-20 md:left-auto md:right-6 lg:right-10">
-            <ConceptChip />
-          </div>
         </div>
 
         {/* Desktop: maroon scrim + shared heading */}
@@ -272,10 +268,10 @@ function MobileChapterPanel({ chapter, index }: { chapter: Chapter; index: numbe
         <Title className="font-[var(--font-display)] text-[var(--color-ivory)] leading-[1.12] text-[clamp(1.4rem,5vw,1.7rem)]">
           {title}
         </Title>
-        {sub && <p className="mt-1.5 text-[0.88rem] leading-relaxed text-[var(--color-ivory)]/85 line-clamp-2">{sub}</p>}
+        {sub && <p className="mt-1.5 text-[0.88rem] leading-relaxed text-[var(--color-ivory)]/85">{sub}</p>}
         <div className="mt-3 flex flex-wrap gap-2.5">
           <Button href="/contact" size="md">Get a quotation</Button>
-          {isLast && <Button href="/catalogue" variant="outline-light" size="md">Catalogue</Button>}
+          <Button href="/catalogue" variant="outline-light" size="md">Catalogue</Button>
         </div>
       </div>
     </div>
@@ -345,7 +341,6 @@ export function HomeHeroStatic() {
             sizes="(min-width:1024px) 520px, (min-width:640px) 64vw, 92vw"
             className="object-cover rounded-[14px]"
           />
-          <div className="absolute left-3 bottom-3 z-10"><ConceptChip /></div>
         </div>
       </div>
     </section>

@@ -6,7 +6,7 @@ import { Kicker } from '@/components/ui/Kicker';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { ConceptChip } from '@/components/ui/ConceptChip';
+
 import { ArchImage } from '@/components/ui/ArchImage';
 import { EnquiryModal } from '@/components/layout/EnquiryModal';
 import { Reveal, Stagger, StaggerItem } from '@/components/motion/Reveal';
@@ -97,7 +97,7 @@ export default function Styleguide() {
         <SectionHeader kicker="Primitives" title="Cards, badges, concept chip" />
         <div className="mt-6 grid gap-5 md:grid-cols-3">
           <Card className="p-5"><Badge>Catalogue</Badge><h3 className="mt-3 text-[20px]">Card title</h3><p className="mt-2 text-[14px] text-[var(--color-ink-muted)]">Card body. Warm ivory canvas, line border, soft shadow.</p></Card>
-          <Card className="p-5"><ConceptChip /><h3 className="mt-3 text-[20px]">AI render card</h3><p className="mt-2 text-[14px] text-[var(--color-ink-muted)]">Use the concept chip whenever an image is AI or 3D.</p></Card>
+          <Card className="p-5"><h3 className="text-[20px]">Card with content</h3><p className="mt-2 text-[14px] text-[var(--color-ink-muted)]">Warm ivory canvas, line border, soft shadow.</p></Card>
           <Card className="p-5"><Kicker>Kicker</Kicker><div className="rule-gold my-3" /><h3 className="text-[20px]">Thin gold rule</h3><p className="mt-2 text-[14px] text-[var(--color-ink-muted)]">Rules carry section counters and separators.</p></Card>
         </div>
       </Container>

@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { Container } from '@/components/ui/Container';
 import { Kicker } from '@/components/ui/Kicker';
 import { Button } from '@/components/ui/Button';
-import { ConceptChip } from '@/components/ui/ConceptChip';
+
 import { BRAND } from '@/data/site';
 
 /**
@@ -75,7 +75,6 @@ function HeroArch() {
           sizes="(min-width:1024px) 520px, (min-width:640px) 64vw, 92vw"
           className="object-cover"
         />
-        <div className="absolute left-3 bottom-3 z-10"><ConceptChip /></div>
       </div>
       {/* Thin gold arch outline, drawn on load */}
       <svg

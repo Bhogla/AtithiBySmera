@@ -9,7 +9,7 @@ import { PROCESS } from '@/data/process';
 import { Container } from '@/components/ui/Container';
 import { Kicker } from '@/components/ui/Kicker';
 import { SectionHeader } from '@/components/ui/SectionHeader';
-import { ConceptChip } from '@/components/ui/ConceptChip';
+
 import { CategoryFaqs } from '@/components/category/CategoryFaqs';
 import { QuoteCta } from '@/components/ui/QuoteCta';
 
@@ -76,7 +76,6 @@ export default async function SegmentPage({ params }: { params: Promise<{ type: 
           </div>
           <div className="relative aspect-[4/3] rounded-[14px] overflow-hidden border border-[var(--color-line)] bg-[var(--color-sand)]">
             <Image src={s.image} alt={`Concept visualisation for ${s.title.toLowerCase()}.`} fill priority sizes="(min-width:1024px) 540px, 92vw" className="object-cover" />
-            <div className="absolute left-3 bottom-3"><ConceptChip /></div>
           </div>
         </Container>
       </section>

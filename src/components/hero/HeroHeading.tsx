@@ -137,10 +137,10 @@ export function HeroHeading({ chapter, visible }: { chapter: HeroChapter; visibl
           {sub}
         </p>
       )}
-      {isLast && (
+      {chapter.showButtons && (
         <div className="mt-5 flex flex-wrap gap-3">
           <Button href="/contact" size="lg">Get a quotation</Button>
-          <Button href="/catalogue" variant="outline-light" size="lg">Download catalogue</Button>
+          <Button href="/catalogue" variant="outline-light" size="lg">Catalogue</Button>
         </div>
       )}
     </div>

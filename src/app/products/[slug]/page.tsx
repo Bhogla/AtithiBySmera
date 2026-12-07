@@ -167,7 +167,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
                     alt={`${g.name} for hotel rooms, supplied and installed by Atithi.`}
                     fill loading="eager"
                     sizes="(min-width:1024px) 320px, (min-width:640px) 46vw, 92vw"
-                    className="object-contain p-3 mix-blend-multiply"
+                    className="object-contain p-3"
                   />
                 </div>
                 <div className="p-5">

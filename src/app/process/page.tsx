@@ -3,7 +3,7 @@ import Image from 'next/image';
 import { Container } from '@/components/ui/Container';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Kicker } from '@/components/ui/Kicker';
-import { ConceptChip } from '@/components/ui/ConceptChip';
+
 import { QuoteCta } from '@/components/ui/QuoteCta';
 import { PROCESS } from '@/data/process';
 
@@ -89,7 +89,6 @@ export default function ProcessPage() {
                       {img ? (
                         <div className="relative aspect-[4/3] rounded-[12px] overflow-hidden border border-[var(--color-line)] bg-[var(--color-sand)]">
                           <Image src={img} alt={`Concept visualisation of ${step.title.toLowerCase()}.`} fill sizes="(min-width:1024px) 520px, 92vw" className="object-cover" />
-                          <div className="absolute left-3 bottom-3"><ConceptChip /></div>
                         </div>
                       ) : (
                         <div className="relative aspect-[4/3] rounded-[12px] border border-[var(--color-line)] bg-[var(--color-sand)] flex items-center justify-center">

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Container } from '@/components/ui/Container';
 import { SectionHeader } from '@/components/ui/SectionHeader';
-import { ConceptChip } from '@/components/ui/ConceptChip';
+
 import { Button } from '@/components/ui/Button';
 import { CONCEPTS } from '@/data/concepts';
 
@@ -21,9 +21,8 @@ export function ConceptsGallery() {
                     alt={`Concept visualisation: ${c.title.toLowerCase()}.`}
                     fill
                     sizes="(min-width:1024px) 380px, (min-width:640px) 46vw, 92vw"
-                    className="object-cover"
+                    className="object-cover object-[center_55%]"
                   />
-                  <div className="absolute left-3 bottom-3"><ConceptChip /></div>
                 </div>
                 <div className="p-5">
                   <h3 className="text-[20px]">{c.title}</h3>

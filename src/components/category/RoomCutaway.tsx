@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { ConceptChip } from '@/components/ui/ConceptChip';
+
 import { cn } from '@/lib/cn';
 import type { Hotspot, ProductGroup } from '@/data/categories';
 import { X } from 'lucide-react';
@@ -81,7 +81,6 @@ export function RoomCutaway({ image, alt, hotspots, groups, rangeId }: Props) {
       >
         <div className="relative aspect-[16/9] cursor-crosshair" onClick={copyPinCoords}>
           <Image src={image} alt={alt} fill priority sizes="(min-width:1024px) 960px, 92vw" className="object-contain" />
-          <div className="absolute left-3 bottom-3 z-10"><ConceptChip /></div>
 
           {hotspots.map(h => {
             const group = groupBySlug(h.slug);
@@ -163,7 +162,6 @@ export function RoomCutaway({ image, alt, hotspots, groups, rangeId }: Props) {
       <div className="sm:hidden">
         <div className="relative aspect-[16/10] rounded-[12px] overflow-hidden border border-[var(--color-line)] bg-[var(--color-sand)]">
           <Image src={image} alt={alt} fill priority sizes="92vw" className="object-contain" />
-          <div className="absolute left-3 bottom-3 z-10"><ConceptChip /></div>
         </div>
         <p className="mt-3 text-[12px] text-[var(--color-ink-muted)]">Tap a product group to jump to it in the range.</p>
         <ul className="mt-3 grid grid-cols-2 gap-2">
