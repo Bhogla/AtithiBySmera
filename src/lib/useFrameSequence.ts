@@ -238,6 +238,7 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
   const [frameSet, setFrameSet] = useState<'desktop' | 'mobile' | null>(null);
   const [textChapter, setTextChapter] = useState(0);
   const [canvasReady, setCanvasReady] = useState(false);
+  const [frameFailed, setFrameFailed] = useState(false);
   const [coverTransform, setCoverTransform] = useState<CoverTransform>({
     scale: 1, offsetX: 0, offsetY: 0, drawWidth: 0, drawHeight: 0,
   });
@@ -333,7 +334,17 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
     const { w, h } = decodeTargetSizeRef.current;
 
     fetch(getFramePath(idx, mobile), { signal: controller.signal })
-      .then((res) => res.blob())
+      .then((res) => {
+        if (!res.ok) {
+          if (idx === 0) {
+            const url = getFramePath(idx, mobile);
+            console.error(`[hero] First frame failed to load (${res.status}): ${url}`);
+            setFrameFailed(true);
+          }
+          throw new Error(`Frame ${idx}: ${res.status}`);
+        }
+        return res.blob();
+      })
       .then((blob) => {
         fetchedRef.current[idx] = true;
         const opts: ImageBitmapOptions =
@@ -747,5 +758,5 @@ export function useFrameSequence({ manifest, chapters, wrapperRef, canvasRef, he
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [segments, manifest]);
 
-  return { activeChapter, progress, isMobile, coverTransform, textChapter, canvasReady };
+  return { activeChapter, progress, isMobile, coverTransform, textChapter, canvasReady, frameFailed };
 }

@@ -60,7 +60,7 @@ function ScrollHero() {
   }, [perfDebug]);
 
   const chapters = useMemo(() => HERO_CHAPTERS.map(ch => ({ id: ch.id, holdShare: ch.holdShare, focusY: ch.focusY })), []);
-  const { activeChapter, progress, isMobile, coverTransform, textChapter, canvasReady } = useFrameSequence({
+  const { activeChapter, progress, isMobile, coverTransform, textChapter, canvasReady, frameFailed } = useFrameSequence({
     manifest: manifestData,
     chapters,
     wrapperRef,
@@ -119,7 +119,7 @@ function ScrollHero() {
   return (
     <div
       ref={wrapperRef}
-      style={{ height: isMobile ? WRAPPER_HEIGHT_MOBILE : WRAPPER_HEIGHT_DESKTOP }}
+      style={{ height: frameFailed ? '100svh' : (isMobile ? WRAPPER_HEIGHT_MOBILE : WRAPPER_HEIGHT_DESKTOP) }}
       className="relative"
     >
       {/* Sticky hero box: starts right below the header, fills the rest of the viewport */}
