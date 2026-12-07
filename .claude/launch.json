@@ -7,6 +7,12 @@
       "runtimeArgs": ["run", "dev"],
       "port": 3000,
       "autoPort": false
+    },
+    {
+      "name": "atithi-prod",
+      "runtimeExecutable": "/usr/local/bin/npx",
+      "runtimeArgs": ["serve", "out", "-p", "3001", "-s"],
+      "port": 3001
     }
   ]
 }
