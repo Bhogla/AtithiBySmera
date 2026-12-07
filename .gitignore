@@ -35,3 +35,12 @@ media-source/
 
 # scratch: intermediate renders, contact sheets, inspection PNGs
 scratch/
+
+# manually cut-out transparent PNGs (source assets, not for version control)
+transparent background/
+
+# test results
+test-results/
+
+# cleanup: unused files staged for deletion
+delete/
