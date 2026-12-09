@@ -1,8 +1,7 @@
 import { Phone, MessageCircle, Mail, MapPin } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { SectionHeader } from '@/components/ui/SectionHeader';
-import { CONTACT } from '@/data/site';
-import { WA } from '@/lib/whatsapp';
+import { CONTACT, WA_MESSAGES } from '@/data/site';
 
 const hasTodo = (s: string) => typeof s === 'string' && s.startsWith('TODO(client)');
 
@@ -14,10 +13,14 @@ export function ContactBand() {
       <Container className="py-12 md:py-16">
         <SectionHeader kicker="Contact" title="Talk to Atithi." lead="We call back the same working day." />
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <ContactItem icon={<Phone size={18} />}         label="Call" href={CONTACT.phoneHref} value={CONTACT.phone} />
-          <ContactItem icon={<MessageCircle size={18} />} label="WhatsApp" href={WA.general()} value={CONTACT.whatsapp} />
-          <ContactItem icon={<Mail size={18} />}          label="Email" href={CONTACT.emailHref} value={CONTACT.email} />
-          <ContactItem icon={<MapPin size={18} />}        label="Visit" value={CONTACT.city} href={showMap ? CONTACT.mapUrl : undefined} />
+          {CONTACT.phones.map(p => (
+            <ContactItem key={`call-${p.label}`} icon={<Phone size={18} />} label="Call" href={p.tel} value={p.display} />
+          ))}
+          {CONTACT.phones.map(p => (
+            <ContactItem key={`wa-${p.label}`} icon={<MessageCircle size={18} />} label="WhatsApp" href={`https://wa.me/${p.whatsapp}?text=${encodeURIComponent(WA_MESSAGES.general)}`} value={p.display} />
+          ))}
+          <ContactItem icon={<Mail size={18} />}   label="Email" href={CONTACT.emailHref} value={CONTACT.email} />
+          <ContactItem icon={<MapPin size={18} />}  label="Visit" value={CONTACT.city} href={showMap ? CONTACT.mapUrl : undefined} />
         </ul>
         {showAddress && (
           <p className="mt-6 text-[14px] text-[var(--color-ink-muted)]">{CONTACT.address}</p>

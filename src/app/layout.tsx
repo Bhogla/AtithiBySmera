@@ -12,11 +12,11 @@ export const metadata: Metadata = {
   // TODO(client): replace with the production domain
   metadataBase: new URL('https://example.com'),
   title: {
-    default: `${BRAND.name} · Hotel room interiors, floor to ceiling`,
+    default: `${BRAND.name} · Hospitality interiors, floor to ceiling`,
     template: `%s · ${BRAND.name}`,
   },
   description:
-    'Hotel room interiors brand from Dehradun. Supplies and installs everything a hotel room needs after construction, through one team.',
+    'Hospitality interiors from Dehradun. Supplies and installs everything a guest room needs after construction, through one team.',
   icons: {
     icon: [
       { url: '/favicon-32.png', sizes: '32x32', type: 'image/png' },
@@ -30,6 +30,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${cormorant.variable} ${openSans.variable} ${plex.variable}`}>
+      <head>
+        <link rel="preload" href="/room-build/manifest.json" as="fetch" crossOrigin="anonymous" />
+        <link rel="preload" href="/room-build/poster-desktop.webp" as="image" />
+        <link rel="preload" href="/room-build/desktop/frame_0001.webp" as="fetch" crossOrigin="anonymous" />
+        <link rel="preload" href="/room-build/desktop/frame_0002.webp" as="fetch" crossOrigin="anonymous" />
+      </head>
       <body>
         <script
           type="application/ld+json"

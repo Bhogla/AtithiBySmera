@@ -11,7 +11,7 @@ export function WhyAtithi() {
   return (
     <section className="band-ivory">
       <Container className="py-12 md:py-16">
-        <SectionHeader kicker="Why Atithi" title="Why hotels choose Atithi by SMERA." />
+        <SectionHeader kicker="Why Atithi" title="Why hospitality projects choose Atithi by SMERA." />
         <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {WHY.map((r, i) => {
             const Icon = ICONS[i] ?? UserRound;

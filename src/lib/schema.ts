@@ -7,7 +7,7 @@ export function organizationLd() {
     '@type': 'Organization',
     name: BRAND.name,
     parentOrganization: { '@type': 'Organization', name: BRAND.parent },
-    telephone: CONTACT.phone,
+    telephone: CONTACT.phones.map(p => p.display),
     email: CONTACT.email,
     address: {
       '@type': 'PostalAddress',

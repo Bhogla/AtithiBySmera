@@ -27,7 +27,7 @@ export type HeroChapter = {
 };
 
 export const HERO_ARIA_LABEL =
-  'Concept visualisation: a walk from the hotel entrance through the lobby and a guest room to the bathroom';
+  'Concept visualisation: a walk from the entrance through the lobby and a guest room to the bathroom';
 
 /**
  * Visual/text metadata per chapter, keyed by id. time and frame are NOT duplicated here --
@@ -41,9 +41,9 @@ const CHAPTER_META: Record<string, Omit<HeroChapter, 'id' | 'label' | 'time' | '
     textPos: 'top-center',
     tone: 'dark',
     scrim: 0.75,
-    kicker: 'ATITHI BY SMERA · HOTEL ROOM INTERIORS',
-    heading: 'Every room, ready for the best.',
-    line: 'We supply and install everything a hotel room needs, from floor to ceiling — furniture, lighting, linen, fixtures and décor.',
+    kicker: 'ATITHI BY SMERA · HOSPITALITY INTERIORS',
+    heading: 'Every room, ready for the guest.',
+    line: 'We supply and install everything a guest room needs, from floor to ceiling — furniture, lighting, linen, fixtures and décor.',
     showButtons: true,
   },
   k2: {
@@ -92,7 +92,7 @@ const CHAPTER_META: Record<string, Omit<HeroChapter, 'id' | 'label' | 'time' | '
     textPos: 'bottom-left',
     tone: 'light',
     scrim: 0.8,
-    line: 'Vanity units, mirrors, towel racks, bath fittings and marble surfaces — hotel-grade materials, chosen for heavy daily use.',
+    line: 'Vanity units, mirrors, towel racks, bath fittings and marble surfaces — hospitality-grade materials, chosen for heavy daily use.',
     closingLine: "Let's get your rooms guest-ready.",
     showButtons: true,
   },

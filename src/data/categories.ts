@@ -107,7 +107,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: 3, number: '03', slug: 'walls', title: 'Walls',
-    oneLine: 'Wall finishes that give every room its character and stand up to daily hotel use.',
+    oneLine: 'Wall finishes that give every room its character and stand up to daily guest-room use.',
     zone: 'ceiling-walls' as const,
     heroImage: '/images/categories/03-walls/hero.webp',
     cutaway: {
@@ -151,7 +151,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: 5, number: '05', slug: 'furniture', title: 'Furniture',
-    oneLine: 'Hotel furniture made to your room drawings and built for heavy daily use.',
+    oneLine: 'Guest-room furniture made to your drawings and built for heavy daily use.',
     zone: 'room' as const,
     heroImage: '/images/categories/05-furniture/hero.webp',
     cutaway: {
@@ -195,7 +195,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: 7, number: '07', slug: 'bathroom', title: 'Bathroom',
-    oneLine: 'Complete hotel bathrooms, from sanitaryware to the last towel hook.',
+    oneLine: 'Complete guest-room bathrooms, from sanitaryware to the last towel hook.',
     zone: 'bath' as const,
     heroImage: '/images/categories/07-bathroom/hero.webp',
     cutaway: {

@@ -71,7 +71,7 @@ export function ProductsIndex({ categories }: { categories: Category[] }) {
                 <div className="relative aspect-[4/3] bg-[var(--color-sand)]">
                   <Image
                     src={c.heroImage}
-                    alt={`Concept render of a hotel room ${c.title.toLowerCase()}.`}
+                    alt={`Concept render of a guest room ${c.title.toLowerCase()}.`}
                     fill
                     sizes="(min-width:1024px) 380px, (min-width:640px) 46vw, 92vw"
                     className="object-contain p-3 transition-transform duration-500 group-hover:scale-[1.02]"

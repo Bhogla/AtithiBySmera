@@ -54,7 +54,7 @@ export default function AboutPage() {
           <div className="relative">
             <ArchImage
               src="/images/concepts/mountain-resort-suite.webp"
-              alt="Concept of a hotel suite with a mountain view through the window."
+              alt="Concept of a guest suite with a mountain view through the window."
               concept aspect={4/5}
             />
           </div>
@@ -67,7 +67,7 @@ export default function AboutPage() {
           <div className="grid gap-10 md:grid-cols-2">
             <div>
               <Kicker>Vision</Kicker>
-              <h2 className="mt-3">To be the partner hotels across India trust.</h2>
+              <h2 className="mt-3">To be the partner hospitality projects across India trust.</h2>
               <p className="mt-4 text-[16px] text-[var(--color-ink-muted)] max-w-[52ch]">
                 To make every room guest-ready, beautifully and on time, from Dehradun outward.
               </p>
@@ -76,7 +76,7 @@ export default function AboutPage() {
               <Kicker>Mission</Kicker>
               <h2 className="mt-3">Complete room interiors from a single source.</h2>
               <p className="mt-4 text-[16px] text-[var(--color-ink-muted)] max-w-[52ch]">
-                Supply and install hotel-grade room interiors built to each property&apos;s drawings, budget and opening date.
+                Supply and install hospitality-grade room interiors built to each property&apos;s drawings, budget and opening date.
               </p>
             </div>
           </div>
@@ -108,7 +108,7 @@ export default function AboutPage() {
             Part of {BRAND.parent}. Sister to {BRAND.sister}.
           </h2>
           <p className="mt-5 max-w-[60ch] mx-auto text-[16px] text-[var(--color-ivory)]/85">
-            Atithi brings the same team and standards to hotel room interiors.
+            Atithi brings the same team and standards to hospitality interiors.
           </p>
         </Container>
       </section>

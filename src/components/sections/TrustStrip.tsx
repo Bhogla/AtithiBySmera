@@ -15,7 +15,7 @@ export function TrustStrip() {
           <Kicker>Group-company references</Kicker>
         </div>
         <p className="text-[14px] md:text-[15px] text-[var(--color-ink-muted)] max-w-[52ch] mb-8 md:mb-10">
-          Hotels that have worked with our group companies, SMERA and Aasna Urza. Atithi brings the same team and standards to hotel room interiors.
+          Hospitality brands that have worked with our group companies, SMERA and Aasna Urza{' '}<span className="whitespace-nowrap" style={{ opacity: 0.7 }}>(sister concerns)</span>. Atithi brings the same team and standards to hospitality interiors.
         </p>
       </Container>
 

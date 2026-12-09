@@ -56,8 +56,9 @@ export function Footer() {
         <div className="mt-12 pt-5 border-t border-[var(--color-ivory)]/15 grid gap-4 md:grid-cols-2">
           <div className={`text-[13px] ${metaCls}`}>
             {CONTACT.city}
-            {' · '}
-            <a className={linkCls} href={CONTACT.phoneHref}>{CONTACT.phone}</a>
+            {CONTACT.phones.map((p, i) => (
+              <span key={p.label}>{' · '}<a className={linkCls} href={p.tel}>{p.display}</a></span>
+            ))}
             {' · '}
             <a className={linkCls} href={CONTACT.emailHref}>{CONTACT.email}</a>
           </div>

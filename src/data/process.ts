@@ -25,7 +25,7 @@ export const PROCESS: ProcessStep[] = [
   {
     number: '04', slug: 'manufacture-sourcing', title: 'Manufacture & sourcing',
     line: 'Production and procurement with checks at every stage.',
-    detail: 'Furniture is produced in the Atithi workshop. Bedding, bathroom and amenities are sourced from hotel-grade suppliers. We check every batch before it ships.',
+    detail: 'Furniture is produced in the Atithi workshop. Bedding, bathroom and amenities are sourced from hospitality-grade suppliers. We check every batch before it ships.',
   },
   {
     number: '05', slug: 'room-wise-delivery', title: 'Room-wise delivery',

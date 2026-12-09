@@ -19,7 +19,7 @@ export function HomeHero() {
         <div>
           <div className="flex items-center gap-3 mb-5">
             <span className="rule-gold" />
-            <Kicker>Atithi by SMERA · Hotel room interiors</Kicker>
+            <Kicker>Atithi by SMERA · Hospitality interiors</Kicker>
           </div>
           <h1 className="max-w-[16ch]">From bare walls to the first guest.</h1>
           <p className="mt-5 text-[17px] text-[var(--color-ink-muted)] max-w-[52ch]">
@@ -70,7 +70,7 @@ function HeroArch() {
       <div className="arch-frame absolute inset-0 overflow-hidden bg-[var(--color-sand)] ring-1 ring-[var(--color-line)]">
         <Image
           src="/images/concepts/mountain-resort-suite.webp"
-          alt="Concept of a hotel suite with a mountain view through the window, warm wood and soft gold accents."
+          alt="Concept of a guest suite with a mountain view through the window, warm wood and soft gold accents."
           fill priority
           sizes="(min-width:1024px) 520px, (min-width:640px) 64vw, 92vw"
           className="object-cover"

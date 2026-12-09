@@ -26,10 +26,9 @@ export const visibleClients = () => CLIENTS.filter(c => !c.hidden);
 
 // Clients page uses this header plus the two verbatim brochure sentences underneath.
 export const CLIENTS_HEADER =
-  'Hotels that worked with our group companies, SMERA and Aasna Urza';
+  'Hospitality brands that worked with our group companies, SMERA and Aasna Urza';
 
-// Verbatim from brochure p.27.
 export const CLIENTS_DISCLAIMERS = [
-  'Hotels that have worked with our group companies, SMERA and Aasna Urza. Atithi brings the same team and standards to hotel room interiors.',
+  'Hospitality brands that have worked with our group companies, SMERA and Aasna Urza. Atithi brings the same team and standards to hospitality interiors.',
   'Logos are trademarks of their respective owners and are shown as clients of SMERA and Aasna Urza.',
 ];

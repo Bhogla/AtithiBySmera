@@ -30,7 +30,7 @@ const WEBP_EFFORT = 5;
 // Chapter times picked by reviewing a 0.5s-interval contact sheet (scratch/contact-sheet.jpg)
 // against the brief's estimates -- see the extraction report for the full comparison.
 const CHAPTERS = [
-  { id: 'k1', label: 'Hotel overview', time: 0.0 },
+  { id: 'k1', label: 'Property overview', time: 0.0 },
   { id: 'k2', label: 'Entrance', time: 4.5 },
   { id: 'k3', label: 'Lobby', time: 6.5 },
   { id: 'k4', label: 'Corridor and door', time: 12.5 },

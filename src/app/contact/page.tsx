@@ -4,9 +4,8 @@ import { Container } from '@/components/ui/Container';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Kicker } from '@/components/ui/Kicker';
 import { SiteVisitForm } from '@/components/contact/SiteVisitForm';
-import { CONTACT, BRAND } from '@/data/site';
+import { CONTACT, BRAND, WA_MESSAGES } from '@/data/site';
 import { localBusinessLd } from '@/lib/schema';
-import { WA } from '@/lib/whatsapp';
 
 export const metadata: Metadata = {
   title: 'Contact · Dehradun, Uttarakhand',
@@ -49,8 +48,12 @@ export default function ContactPage() {
             </p>
 
             <ul className="mt-8 grid gap-3 sm:grid-cols-2">
-              <Item icon={<Phone size={18} />}         label="Call"     href={CONTACT.phoneHref}  value={CONTACT.phone} />
-              <Item icon={<MessageCircle size={18} />} label="WhatsApp" href={WA.general()}       value={CONTACT.whatsapp} external />
+              {CONTACT.phones.map(p => (
+                <Item key={`call-${p.label}`} icon={<Phone size={18} />} label="Call" href={p.tel} value={p.display} />
+              ))}
+              {CONTACT.phones.map(p => (
+                <Item key={`wa-${p.label}`} icon={<MessageCircle size={18} />} label="WhatsApp" href={`https://wa.me/${p.whatsapp}?text=${encodeURIComponent(WA_MESSAGES.general)}`} value={p.display} external />
+              ))}
               <Item icon={<Mail size={18} />}          label="Email"    href={CONTACT.emailHref}  value={CONTACT.email} />
               <Item icon={<MapPin size={18} />}        label="Visit"    href={showMap ? CONTACT.mapUrl : undefined} value={CONTACT.city} external />
             </ul>

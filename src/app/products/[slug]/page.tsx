@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const c = getCategoryBySlug(slug);
   if (!c) return {};
-  const title = `${c.title} · Hotel ${c.title.toLowerCase()}, supplied and installed`;
+  const title = `${c.title} · Hospitality ${c.title.toLowerCase()}, supplied and installed`;
   return {
     title,
     description: c.oneLine,
@@ -49,7 +49,7 @@ function jsonLd(c: ReturnType<typeof getCategoryBySlug>, slug: string) {
   // Service
   const service: Record<string, unknown> = {
     '@context': 'https://schema.org', '@type': 'Service',
-    name: `${c.title} for hotels`,
+    name: `${c.title} for hospitality projects`,
     provider: { '@type': 'Organization', name: 'Atithi by SMERA' },
     description: c.oneLine,
     serviceType: c.title,
@@ -126,7 +126,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
           <div className="relative">
             <ArchImage
               src={c.heroImage}
-              alt={`Concept of a hotel room showing ${c.title.toLowerCase()}.`}
+              alt={`Concept of a guest room showing ${c.title.toLowerCase()}.`}
               concept
               aspect={4/5}
             />
@@ -142,7 +142,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         <div className="mt-6">
           <RoomCutaway
             image={c.cutaway.image}
-            alt={`Isometric cutaway of a hotel room ${c.title.toLowerCase()}.`}
+            alt={`Isometric cutaway of a guest room ${c.title.toLowerCase()}.`}
             hotspots={c.cutaway.hotspots}
             groups={c.groups}
             rangeId={RANGE_ID}
@@ -164,7 +164,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
                 <div className="relative aspect-[4/3]">
                   <Image
                     src={g.image}
-                    alt={`${g.name} for hotel rooms, supplied and installed by Atithi.`}
+                    alt={`${g.name} for guest rooms, supplied and installed by Atithi.`}
                     fill loading="eager"
                     sizes="(min-width:1024px) 320px, (min-width:640px) 46vw, 92vw"
                     className="object-contain p-3"

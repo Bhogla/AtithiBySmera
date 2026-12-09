@@ -10,7 +10,7 @@ export function MaterialsStrip() {
         <SectionHeader
           kicker="Design inspiration"
           title="Materials we design with."
-          lead="Warm woods, natural stone, brushed gold and soft textiles. A palette that feels Indian, calm and premium, and wears well in busy hotels."
+          lead="Warm woods, natural stone, brushed gold and soft textiles. A palette that feels Indian, calm and premium, and wears well in busy hospitality spaces."
         />
         <ul className="mt-10 grid grid-cols-2 md:grid-cols-3 gap-5">
           {MATERIALS.map(m => (

@@ -327,11 +327,11 @@ export function HomeHeroStatic() {
         <div>
           <div className="flex items-center gap-3 mb-5">
             <span className="rule-gold" />
-            <Kicker>Atithi by SMERA · Hotel room interiors</Kicker>
+            <Kicker>Atithi by SMERA · Hospitality interiors</Kicker>
           </div>
-          <h1 className="max-w-[16ch]">Every room, ready for the best.</h1>
+          <h1 className="max-w-[16ch]">Every room, ready for the guest.</h1>
           <p className="mt-5 text-[17px] text-[var(--color-ink-muted)] max-w-[52ch]">
-            We supply and install everything a hotel room needs, from floor to ceiling.
+            We supply and install everything a guest room needs, from floor to ceiling.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button href="/contact" size="lg">Get a quotation</Button>
@@ -341,7 +341,7 @@ export function HomeHeroStatic() {
         <div className="relative" style={{ aspectRatio: '16 / 9' }}>
           <Image
             src="/room-build/poster-desktop.webp"
-            alt="Concept visualisation: a hotel at dusk, warm lighting, mountain backdrop."
+            alt="Concept visualisation: a property at dusk, warm lighting, mountain backdrop."
             fill
             priority
             sizes="(min-width:1024px) 520px, (min-width:640px) 64vw, 92vw"

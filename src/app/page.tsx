@@ -15,12 +15,12 @@ import { ContactBand } from '@/components/sections/ContactBand';
 import { localBusinessLd } from '@/lib/schema';
 
 export const metadata: Metadata = {
-  title: { absolute: 'Atithi by SMERA · Hotel room interiors, floor to ceiling' },
+  title: { absolute: 'Atithi by SMERA · Hospitality interiors, floor to ceiling' },
   description:
-    'Atithi by SMERA supplies and installs everything a hotel room needs after construction. Dehradun. Nine categories, one team, one schedule.',
+    'Atithi by SMERA supplies and installs everything a guest room needs after construction. Dehradun. Nine categories, one team, one schedule.',
   alternates: { canonical: '/' },
   openGraph: {
-    title: 'Atithi by SMERA · Hotel room interiors',
+    title: 'Atithi by SMERA · Hospitality interiors',
     description: 'From bare walls to the first guest. One partner, nine categories, supplied and installed.',
     images: ['/images/concepts/mountain-resort-suite.webp'],
     type: 'website',

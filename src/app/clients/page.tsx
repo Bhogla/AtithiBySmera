@@ -10,7 +10,7 @@ import { BRAND } from '@/data/site';
 export const metadata: Metadata = {
   title: 'Clients · Group-company references',
   description:
-    'Hotels that worked with our group companies, SMERA and Aasna Urza. Atithi brings the same team and standards to hotel room interiors.',
+    'Hospitality brands that worked with our group companies, SMERA and Aasna Urza. Atithi brings the same team and standards to hospitality interiors.',
   alternates: { canonical: '/clients' },
 };
 
@@ -65,7 +65,7 @@ export default function ClientsPage() {
         <Container className="py-12 md:py-16">
           <SectionHeader kicker="How Atithi relates" title={`Part of ${BRAND.parent}, with ${BRAND.sister} as a sister company.`} />
           <p className="mt-6 max-w-[70ch] text-[16px] text-[var(--color-ink-muted)]">
-            Atithi brings the same team and standards to hotel room interiors.
+            Atithi brings the same team and standards to hospitality interiors.
           </p>
           <p className="mt-3 max-w-[70ch] text-[13px] text-[var(--color-ink-muted)]">
             {/* TODO(client): expand the Atithi / SMERA / Aasna Urza relationship with an exact client-approved line */}
