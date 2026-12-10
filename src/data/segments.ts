@@ -73,4 +73,17 @@ export const SEGMENTS: Segment[] = [
       { q: 'Can smaller properties work with Atithi?', a: 'TODO(client): confirm minimum room count for homestays.', todo: true },
     ],
   },
+  {
+    slug: 'hospitals',
+    title: 'Hospitals',
+    line: 'Patient-friendly interiors built to last.',
+    intro: 'Hospitals need rooms that calm patients, clean easily and survive round-the-clock use. We pick anti-microbial surfaces, warm lighting that aids rest, and layouts that give staff quick access without crowding the bed.',
+    needs: ['Anti-microbial, easy-clean surfaces', 'Warm, restful lighting for patient rooms', 'Durable flooring for heavy foot traffic', 'Clear wayfinding and safety signage'],
+    suggestedCategories: ['flooring', 'lighting-electricals', 'walls', 'doors-safety'],
+    image: '/images/segments/hospitals.webp',
+    faqs: [
+      { q: 'Do you use anti-microbial materials?', a: 'Yes. Wall panels, flooring and laminates are chosen for surfaces that resist bacterial growth and clean with standard hospital-grade disinfectants.' },
+      { q: 'Can rooms be designed for both patient comfort and clinical access?', a: 'Yes. We plan the bed wall, storage and lighting so nursing staff can reach equipment quickly while the room still feels calm for the patient.' },
+    ],
+  },
 ];

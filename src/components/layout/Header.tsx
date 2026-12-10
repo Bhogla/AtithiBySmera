@@ -121,10 +121,10 @@ function MegaMenu({ which, onClose }: { which: 'products' | 'hotels'; onClose: (
       role="menu"
     >
       <div className="flex items-center gap-3 mb-5">
-        <Kicker>{which === 'products' ? '01 — 09 · Catalogue' : '5 segments · Who we serve'}</Kicker>
+        <Kicker>{which === 'products' ? '01 — 09 · Catalogue' : '6 segments · Who we serve'}</Kicker>
         <span className="rule-gold" />
       </div>
-      <ul className={which === 'products' ? 'grid grid-cols-3 gap-3' : 'grid grid-cols-5 gap-3'}>
+      <ul className={which === 'products' ? 'grid grid-cols-3 gap-3' : 'grid grid-cols-3 gap-3'}>
         {items.map((it: any) => (
           <li key={it.slug}>
             <Link

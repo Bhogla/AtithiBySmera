@@ -10,7 +10,7 @@ export function SegmentsSection() {
     <section className="band-sand">
       <Container className="py-12 md:py-16">
         <SectionHeader kicker="Who we serve" title="Built for every kind of stay." />
-        <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 auto-rows-fr">
+        <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
           {SEGMENTS.map(s => (
             <li key={s.slug} className="h-full">
               <Link
