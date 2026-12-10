@@ -23,7 +23,7 @@ export function ProcessTimeline() {
                     <div className="relative flex flex-col">
                       <span
                         className="z-10 w-9 h-9 rounded-full flex items-center justify-center bg-[var(--color-ivory)] border border-[var(--color-gold-500)] text-[var(--color-maroon-700)]"
-                        style={{ fontFamily: 'var(--font-label)', fontWeight: 600 }}
+                        style={{ fontFamily: 'var(--font-label)', fontWeight: 600, fontVariantNumeric: 'lining-nums', fontFeatureSettings: '"lnum" 1, "tnum" 0' }}
                       >
                         {step.number}
                       </span>
@@ -51,7 +51,7 @@ export function ProcessTimeline() {
               <li key={step.slug} className="relative pb-8 last:pb-0">
                 <span
                   className="absolute -left-[48px] top-0 w-9 h-9 rounded-full flex items-center justify-center bg-[var(--color-ivory)] border-2 border-[var(--color-gold-500)] text-[var(--color-maroon-700)]"
-                  style={{ fontFamily: 'var(--font-label)', fontWeight: 600 }}
+                  style={{ fontFamily: 'var(--font-label)', fontWeight: 600, fontVariantNumeric: 'lining-nums', fontFeatureSettings: '"lnum" 1, "tnum" 0' }}
                 >
                   {step.number}
                 </span>

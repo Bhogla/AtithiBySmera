@@ -128,7 +128,7 @@ export default async function SegmentPage({ params }: { params: Promise<{ type: 
           <ol className="mt-8 grid gap-4 md:grid-cols-6">
             {PROCESS.map(p => (
               <li key={p.slug} className="rounded-[10px] border border-[var(--color-line)] bg-[var(--color-ivory)] p-4">
-                <div className="text-[18px] text-[var(--color-gold-500)]" style={{ fontFamily: 'var(--font-label)' }}>{p.number}</div>
+                <div className="text-[18px] text-[var(--color-gold-500)]" style={{ fontFamily: 'var(--font-label)', fontVariantNumeric: 'lining-nums', fontFeatureSettings: '"lnum" 1, "tnum" 0' }}>{p.number}</div>
                 <div className="mt-1 text-[14px]" style={{ fontFamily: 'var(--font-display)' }}>{p.title}</div>
               </li>
             ))}

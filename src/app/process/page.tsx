@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { Container } from '@/components/ui/Container';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Kicker } from '@/components/ui/Kicker';
+import { ConceptChip } from '@/components/ui/ConceptChip';
 
 import { QuoteCta } from '@/components/ui/QuoteCta';
 import { PROCESS } from '@/data/process';
@@ -11,7 +12,24 @@ export const metadata: Metadata = {
   title: 'How we work · From drawing to handover',
   description: 'Six steps from site visit to handover. One team, one schedule, one point of responsibility.',
   alternates: { canonical: '/process' },
-  openGraph: { title: 'How we work · Atithi by SMERA', images: ['/images/process/install-handover.webp'] },
+  openGraph: {
+    title: 'How we work · Atithi by SMERA',
+    images: [{
+      url: '/images/process/og-process.webp',
+      width: 1200,
+      height: 630,
+      alt: 'Finished hotel room ready for handover, with a key card and checklist on the desk tray, concept visualisation.',
+    }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    images: [{
+      url: '/images/process/og-process.webp',
+      width: 1200,
+      height: 630,
+      alt: 'Finished hotel room ready for handover, with a key card and checklist on the desk tray, concept visualisation.',
+    }],
+  },
 };
 
 const SITE = 'https://example.com'; // TODO(client): production domain
@@ -26,9 +44,44 @@ function breadcrumbLd() {
   };
 }
 
-const STEP_IMAGES: Record<string, string | undefined> = {
-  'manufacture-sourcing': '/images/process/manufacture-sourcing.webp',
-  'install-handover':     '/images/process/install-handover.webp',
+const STEP_IMAGES: Record<string, { src: string; alt: string; blur: string }> = {
+  'site-visit-brief': {
+    src: '/images/process/site-visit-brief.webp',
+    alt: 'Empty hotel room with a plan table, tape measure and tablet ready for a site visit, concept visualisation.',
+    blur: 'data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAABQAwCdASoYABIAPzmMwVcvKSejqAqp4CcJZQCsABXcv7LsAAD+5MYLEir4rl2qKsqs7b2My4SFWCz4Fos35Sm1SzzrzMVUAAA=',
+  },
+  'room-layout-materials': {
+    src: '/images/process/room-layout-materials.webp',
+    alt: 'Room layout drawing with walnut, marble, fabric and brass material samples on a desk, concept visualisation.',
+    blur: 'data:image/webp;base64,UklGRl4AAABXRUJQVlA4IFIAAADwAwCdASoYABIAPzmOuFcvKaSjqA1R4CcJZQC7AAoHHAISam181DYAAP5vkJCqewMczxHNydYMNqMxKnj57nAJwGjFujmiDBfa7SgR37k7fuAA',
+  },
+  'mock-up-room': {
+    src: '/images/process/mock-up-room.webp',
+    alt: 'Finished sample hotel room with a swatch stand by the door, concept visualisation.',
+    blur: 'data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAADQAwCdASoYABIAPzmKvVavKSYjsBgIAeAnCWMAnQANaxuAThIgagwA9Q9O3w0hLumvD6X957SIQQm7DK0bLIvqDsutUEfKepTHgVV0EAA=',
+  },
+  'manufacture-sourcing': {
+    src: '/images/process/manufacture-sourcing.webp',
+    alt: 'Walnut woodworking workshop with a half-finished fluted headboard on the bench, concept visualisation.',
+    blur: 'data:image/webp;base64,UklGRlwAAABXRUJQVlA4IFAAAADQAwCdASoYABIAPzmOvlevKaYjqAqp4CcJY2fkVLMJR855fCCVMzgA+FZlM4vCVgmzQfRu9qKfMXS9bD3MJRNr7fz9fezKa3BKFBsgQwAAAA==',
+  },
+  'room-wise-delivery': {
+    src: '/images/process/room-wise-delivery.webp',
+    alt: 'Hotel corridor with cartons and wrapped mattresses labelled by room number outside each door, concept visualisation.',
+    blur: 'data:image/webp;base64,UklGRlwAAABXRUJQVlA4IFAAAAAQBACdASoYABIAPzmKvVavKSYjsBgIAeAnCWUAw3AVL81TxugLUIG6AAD+kztL4aVc2JgnL3LRSKwZbbEvyJAfiNwkdjlsCC5O+XrrMcAAAA==',
+  },
+  'install-handover': {
+    src: '/images/process/install-handover.webp',
+    alt: 'Finished hotel room ready for handover, with a key card and checklist on the desk tray, concept visualisation.',
+    blur: 'data:image/webp;base64,UklGRl4AAABXRUJQVlA4IFIAAABQBACdASoYABIAPzmCvFcvJ6WjsBgIAeAnCUAToAIdnLIbD9jNvDfcGKKAAODEsjhXl1QjFDwWUAm1j/J0Es/uhGL/r+98qdoFA5mI6hQ30AAA',
+  },
+};
+
+const liningNums: React.CSSProperties = {
+  fontFamily: 'var(--font-display)',
+  fontWeight: 600,
+  fontVariantNumeric: 'lining-nums',
+  fontFeatureSettings: '"lnum" 1, "tnum" 0',
 };
 
 const WHAT_WE_NEED = [
@@ -63,18 +116,18 @@ export default function ProcessPage() {
       {/* Steps — alternating image/text rows */}
       <section className="band-ivory">
         <Container className="pb-10">
-          <ol className="space-y-12 md:space-y-14">
+          <ol className="space-y-14 md:space-y-14">
             {PROCESS.map((step, i) => {
               const isHero = step.number === '03'; // Mock-up room
-              const img = STEP_IMAGES[step.slug];
+              const imgData = STEP_IMAGES[step.slug];
               const reverse = i % 2 === 1;
               return (
                 <li key={step.slug} id={`step-${step.number}`}>
-                  <div className={`grid gap-6 md:gap-10 md:grid-cols-2 md:items-center ${reverse ? 'md:[&>*:first-child]:order-2' : ''}`}>
+                  <div className={`grid gap-4 md:gap-10 md:grid-cols-2 md:items-center ${reverse ? 'md:[&>*:first-child]:order-2' : ''}`}>
                     <div>
                       <div
                         className="text-[56px] md:text-[72px] leading-none text-[var(--color-gold-500)]"
-                        style={{ fontFamily: 'var(--font-display)', fontWeight: 600 }}
+                        style={liningNums}
                       >
                         {step.number}
                       </div>
@@ -85,21 +138,19 @@ export default function ProcessPage() {
                         At a glance: {step.line}
                       </p>
                     </div>
-                    <div>
-                      {img ? (
-                        <div className="relative aspect-[4/3] rounded-[12px] overflow-hidden border border-[var(--color-line)] bg-[var(--color-sand)]">
-                          <Image src={img} alt={`Concept visualisation of ${step.title.toLowerCase()}.`} fill sizes="(min-width:1024px) 520px, 92vw" className="object-cover" />
-                        </div>
-                      ) : (
-                        <div className="relative aspect-[4/3] rounded-[12px] border border-[var(--color-line)] bg-[var(--color-sand)] flex items-center justify-center">
-                          <span
-                            className="text-[120px] text-[var(--color-gold-500)]/70 leading-none"
-                            style={{ fontFamily: 'var(--font-display)', fontWeight: 600 }}
-                          >
-                            {step.number}
-                          </span>
-                        </div>
+                    <div className="relative aspect-[4/3] rounded-[12px] overflow-hidden border border-[var(--color-line)] bg-[var(--color-sand)]">
+                      {imgData && (
+                        <Image
+                          src={imgData.src}
+                          alt={imgData.alt}
+                          fill
+                          sizes="(min-width: 1024px) 548px, 92vw"
+                          className="object-cover object-center"
+                          placeholder="blur"
+                          blurDataURL={imgData.blur}
+                        />
                       )}
+                      <ConceptChip className="absolute bottom-3 left-3 z-10" />
                     </div>
                   </div>
 
@@ -131,7 +182,7 @@ export default function ProcessPage() {
               <li key={i} className="flex items-start gap-3 rounded-[10px] bg-[var(--color-ivory)] border border-[var(--color-line)] p-4">
                 <span
                   className="shrink-0 w-7 h-7 rounded-full bg-[var(--color-sand)] text-[var(--color-maroon-700)] flex items-center justify-center text-[12px] font-semibold"
-                  style={{ fontFamily: 'var(--font-label)' }}
+                  style={{ fontFamily: 'var(--font-label)', fontVariantNumeric: 'lining-nums', fontFeatureSettings: '"lnum" 1, "tnum" 0' }}
                 >
                   {String(i + 1).padStart(2, '0')}
                 </span>
